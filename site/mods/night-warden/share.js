@@ -139,7 +139,10 @@ function showCheck() {
 
 // The retention period is a setting: the consent text says the one in force before anything is sent
 call("/api/terms").then((t) => {
-	if (Number.isInteger(t.retentionDays)) $("retention").textContent = String(t.retentionDays);
+	if (Number.isInteger(t.retentionDays)) {
+		$("retention").textContent = String(t.retentionDays);
+		$("retention-again").textContent = String(t.retentionDays);
+	}
 	if (typeof t.turnstileSiteKey === "string" && t.turnstileSiteKey !== "") {
 		siteKey = t.turnstileSiteKey;
 		showCheck();

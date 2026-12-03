@@ -1,22 +1,19 @@
 // The queue page: the journal service's owner page. Its API needs the admin token, typed here and kept
-// only in this tab (sessionStorage). Notes, stories and journals are players' text: shown only as text
-// (textContent), never as markup.
+// only in this page's memory: never in storage, which every page of the site (and the share page's
+// Turnstile script) could read. Reloading signs out. Notes, stories and journals are players' text:
+// shown only as text (textContent), never as markup.
 import { call } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
-const KEY = "nwj.admin";
-let token = read();
 
-function read() {
-	try { return sessionStorage.getItem(KEY) ?? ""; } catch { return ""; }
+// GitHub Pages can't send the header that stops another site framing this page, so the page refuses to run
+// in a frame: nothing can be clicked through it, and its form, with no script, submits nowhere
+if (window.top !== window.self) {
+	document.body.replaceChildren(Object.assign(document.createElement("p"), { textContent: "This page doesn't work inside another page." }));
+	throw new Error("framed");
 }
-function keep(value) {
-	try {
-		if (value === "") sessionStorage.removeItem(KEY); else sessionStorage.setItem(KEY, value);
-	} catch {
-		// Blocked storage: signed in until the page is reloaded
-	}
-}
+
+let token = "";
 function say(text, problem = false) {
 	$("status").textContent = text;
 	$("status").classList.toggle("problem", problem);
@@ -47,7 +44,6 @@ async function api(path, body) {
 
 function signedOut() {
 	token = "";
-	keep("");
 	$("signin").hidden = false;
 	$("panel").hidden = true;
 }
@@ -221,7 +217,6 @@ async function load() {
 $("signin").addEventListener("submit", async (e) => {
 	e.preventDefault();
 	token = $("token").value.trim();
-	keep(token);
 	$("token").value = "";
 	try {
 		await load();
@@ -262,4 +257,3 @@ $("signout").addEventListener("click", () => {
 	say("Signed out.");
 	$("token").focus();
 });
-if (token) load().catch((e) => say(e.message, true));
