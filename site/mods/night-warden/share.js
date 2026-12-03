@@ -37,6 +37,14 @@ $("note").addEventListener("input", () => {
 
 async function send(withNote) {
 	const note = withNote ? $("note").value : "";
+	if (!termsLoaded) {
+		say("The page is still getting ready, or couldn't reach the journal service. Wait a moment, or reload the page, then send.", true);
+		return;
+	}
+	if (checkFailed) {
+		say("The check that a person is sending couldn't load, so your story can't be sent from here right now. Try again in a while, or email it as the note below the buttons says.", true);
+		return;
+	}
 	if (siteKey !== null && token === null) {
 		say("Do the check above first, then send.", true);
 		return;
@@ -49,7 +57,8 @@ async function send(withNote) {
 		try {
 			reply = await post("/api/stories", { story, note, share: $("share").checked, turnstile: token });
 		} catch (e) {
-			throw new Error(`${e.message} Your story is still here.`);
+			// The service's own refusals already say the story is still here; a network failure doesn't
+			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
 		}
 		const link = new URL(`journal.html#${reply.ticket}`, location.href).href;
 		rememberStory(reply.ticket, story);
@@ -119,12 +128,16 @@ listMine();
 let siteKey = null;
 let token = null;
 let widget = null;
+// Send waits until the service has said whether a check is needed
+let termsLoaded = false;
+let checkFailed = false;
 function showCheck() {
 	const script = document.createElement("script");
 	script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 	script.async = true;
 	script.addEventListener("load", () => {
 		$("human").hidden = false;
+		$("human-help").hidden = false;
 		widget = window.turnstile.render($("human"), {
 			sitekey: siteKey,
 			theme: "dark",
@@ -133,7 +146,11 @@ function showCheck() {
 			"error-callback": () => { token = null; },
 		});
 	});
-	script.addEventListener("error", () => say("The check that a person is sending couldn't load, so your story can't be sent right now. Try again in a while.", true));
+	script.addEventListener("error", () => {
+		checkFailed = true;
+		$("human-help").hidden = false;
+		say("The check that a person is sending couldn't load, so your story can't be sent right now. Try again in a while.", true);
+	});
 	document.head.append(script);
 }
 
@@ -147,7 +164,10 @@ call("/api/terms").then((t) => {
 		siteKey = t.turnstileSiteKey;
 		showCheck();
 	}
-}).catch(() => {});
+	termsLoaded = true;
+}).catch(() => {
+	say("The journal service can't be reached right now, so your story can't be sent yet. Try reloading the page in a few minutes.", true);
+});
 
 try {
 	const fromLink = await storyFromFragment(location.hash);

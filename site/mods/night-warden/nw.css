@@ -34,6 +34,8 @@ button:active { box-shadow: inset -3px -3px 0 #b8fff6, inset 3px 3px 0 #1a9d90; 
 button.secondary {
 	color: var(--text);
 	background: var(--panel-light);
+	/* Its fill is close to the panel's, so the edge is what clears 3:1 */
+	border-color: var(--field-edge);
 	box-shadow: inset 3px 3px 0 #48506a, inset -3px -3px 0 var(--panel-dark);
 }
 button.secondary:hover { background: #3a4153; }

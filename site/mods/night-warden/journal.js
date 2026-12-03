@@ -13,9 +13,17 @@ const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric",
 let offered = false;
 let noticeAllowed = false;
 let shareOk = false;
+let poll = null;
+
+/** Sets an element's text only when it changed, so a screen reader's place in it isn't lost on a reload. */
+function put(id, text) {
+	if ($(id).textContent !== text) {
+		$(id).textContent = text;
+	}
+}
 
 function show(view) {
-	$("state").textContent = stateWords(view);
+	put("state", stateWords(view));
 	const detail = [];
 	if (view.state === "waiting" && !view.paused && view.nextRunAt) {
 		detail.push(view.step === "queued" ? `It goes to the journal maker at ${when(view.nextRunAt)}.` : "The journal maker is writing it.");
@@ -29,13 +37,18 @@ function show(view) {
 	if (view.deletesAt) {
 		detail.push(`This page and its story are deleted on ${day(view.deletesAt)}.`);
 	}
-	$("detail").textContent = detail.join(" ");
+	put("detail", detail.join(" "));
 	$("journal-card").hidden = typeof view.journal !== "string";
-	$("journal").textContent = view.journal ?? "";
+	put("journal", view.journal ?? "");
 	$("note-card").hidden = !view.note;
-	$("note").textContent = view.note ?? "";
+	put("note", view.note ?? "");
 	$("story-card").hidden = typeof view.story !== "string";
-	$("story").textContent = view.story ?? "";
+	put("story", view.story ?? "");
+	// Nothing more comes once it's closed: no more reloads
+	if (["done", "declined", "not_made", "deleted"].includes(view.state) && poll !== null) {
+		clearInterval(poll);
+		poll = null;
+	}
 	showShare(view);
 	noticeAllowed = view.noticeAllowed === true;
 	if (noticeAllowed && !offered) {
@@ -54,11 +67,11 @@ function showShare(view) {
 		return;
 	}
 	shareOk = view.shareOk;
-	$("share-state").textContent = view.featured
+	put("share-state", view.featured
 		? "Your journal is on the encounters page, for anyone to read. Only the journal is shown, never your story or note."
 		: shareOk
 			? "You said we may show your journal on the encounters page. We pick which journals to show, so it may not appear."
-			: "Your journal isn't on the encounters page, and won't be unless you say we may show it.";
+			: "Your journal isn't on the encounters page, and won't be unless you say we may show it.");
 	$("share-toggle").textContent = shareOk ? "Don't show my journal" : "You may show my journal";
 }
 
@@ -91,11 +104,11 @@ async function load() {
 if (ticket === "") {
 	$("state").textContent = "This page needs the link you were given when you sent your story.";
 } else {
-	load();
-	// Check again now and then while the page is open and something is still to come
-	setInterval(() => {
+	// Check again now and then while the page is open and something is still to come; show() stops it after
+	poll = setInterval(() => {
 		if (!document.hidden) {
 			load();
 		}
 	}, 5 * 60 * 1000);
+	load();
 }

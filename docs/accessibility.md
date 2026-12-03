@@ -157,8 +157,10 @@ Report each step's result when presenting the change.
 
 ## Forms
 
-The site has no forms now: contact is by email and tips go through Ko-fi.
-If a form is added:
+Contact is by email and tips go through Ko-fi. The one set of forms is
+Night Warden's journal pages (`site/mods/night-warden/`). Their bot check
+(Cloudflare Turnstile) always has the email route beside it, so it is never
+the only way through. Every form:
 
 - Every field has a visible `<label>` tied to it, and the label's text is
   in the field's accessible name [1.3.1, 2.5.3, 3.3.2].
