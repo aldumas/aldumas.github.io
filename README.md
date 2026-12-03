@@ -6,6 +6,17 @@ https://misterinevitable.com through GitHub Pages.
 It's plain static HTML in `site/`, with no build step. Pushing changes under
 `site/` to `main` deploys it (`.github/workflows/deploy.yml`).
 
+## Night Warden's journal pages
+
+`site/mods/night-warden/` holds the pages of Night Warden's journal service:
+`share.html` (send a story; the mod's button opens it), `journal.html#<ticket>`
+(a story's own page), `encounters.html` (journals players agreed to show) and
+`queue.html` (the owner's page, behind the admin token). They're static: they
+call the service's API, a Cloudflare Worker in the private repo
+`aldumas/night-warden-journals`, which holds every key (`api.js` has its
+address). To preview them with a local run of the Worker, start it there with
+`npm run dev`, then serve this repo as below.
+
 ## Previewing a branch
 
 GitHub Pages serves only `main`, so a branch has to be previewed some other

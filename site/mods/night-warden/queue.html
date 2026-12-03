@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Queue · Night Warden · Adam Dumas</title>
+	<meta name="description" content="The Night Warden journal service's queue, for its owner.">
+	<meta name="robots" content="noindex">
+	<meta name="referrer" content="no-referrer">
+	<!-- The admin token is typed here: nothing runs on this page but its own script, and it talks only to the journal service -->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://night-warden-journals.misterinevitable.workers.dev http://localhost:8787; base-uri 'none'; form-action 'none'">
+	<link rel="stylesheet" href="../../style.css">
+	<link rel="stylesheet" href="nw.css">
+	<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+</head>
+<body>
+	<a class="skip" href="#content">Skip to content</a>
+	<header class="site-header">
+		<div class="wrap">
+			<a class="brand" href="../../index.html">Adam Dumas <span>· Minecraft mods</span></a>
+			<nav aria-label="Main">
+			<a href="../../index.html">Home</a>
+			<a href="../../mods.html">Mods</a>
+			<a href="../../support.html">Support</a>
+			<a href="../../contact.html">Contact</a>
+			</nav>
+		</div>
+		<div class="grass-edge"></div>
+	</header>
+	<main id="content">
+		<div class="wrap">
+			<h1 id="title" tabindex="-1">Queue</h1>
+			<p class="lede">The Night Warden journal service: what waits for a person, what's on its way, and what's on the encounters page.</p>
+
+			<form id="signin" class="card" aria-labelledby="signin-heading">
+				<h2 id="signin-heading">Sign in</h2>
+				<label for="token">Admin token</label>
+				<input id="token" type="password" autocomplete="current-password" required>
+				<div class="row"><button>Sign in</button></div>
+				<p class="note small">The token stays in this browser tab until you sign out or close it.</p>
+			</form>
+
+			<p id="status" class="status" role="status" aria-live="polite"></p>
+
+			<div id="panel" hidden>
+				<ul class="stats" aria-label="At a glance">
+					<li><span class="number" id="stat-review">0</span> <span class="label">to review</span></li>
+					<li><span class="number" id="stat-waiting">0</span> <span class="label">queued or in a batch</span></li>
+					<li><span class="number" id="stat-spent">$0</span> <span class="label" id="stat-budget">spent this month</span></li>
+					<li><span class="number" id="stat-next">–</span> <span class="label">next run</span></li>
+				</ul>
+				<p id="allowance" class="note"></p>
+				<div class="row">
+					<button id="run" type="button" class="secondary">Run the hourly run now</button>
+					<button id="reload" type="button" class="secondary">Reload</button>
+					<button id="signout" type="button" class="secondary">Sign out</button>
+				</div>
+
+				<nav aria-label="Sections">
+					<ul class="jump">
+						<li><a href="#note_review-heading">Notes to review</a></li>
+						<li><a href="#journal_review-heading">Journals to review</a></li>
+						<li><a href="#saved_for_later-heading">Saved for later</a></li>
+						<li><a href="#waiting-heading">Queued</a></li>
+						<li><a href="#to_feature-heading">Can be featured</a></li>
+						<li><a href="#featured-heading">Featured</a></li>
+						<li><a href="#closed-heading">Closed</a></li>
+						<li><a href="#settings-heading">Settings</a></li>
+						<li><a href="#ledger-heading">Spending</a></li>
+						<li><a href="#runs-heading">Recent runs</a></li>
+					</ul>
+				</nav>
+
+				<section class="card queue" aria-labelledby="note_review-heading">
+					<h2 id="note_review-heading" tabindex="-1">Notes to review <span class="count" id="note_review-count"></span></h2>
+					<div id="note_review"></div>
+				</section>
+				<section class="card queue" aria-labelledby="journal_review-heading">
+					<h2 id="journal_review-heading" tabindex="-1">Journals to review <span class="count" id="journal_review-count"></span></h2>
+					<div id="journal_review"></div>
+				</section>
+				<section class="card queue" aria-labelledby="saved_for_later-heading">
+					<h2 id="saved_for_later-heading" tabindex="-1">Saved for later <span class="count" id="saved_for_later-count"></span></h2>
+					<div id="saved_for_later"></div>
+				</section>
+				<section class="card queue" aria-labelledby="waiting-heading">
+					<h2 id="waiting-heading" tabindex="-1">Queued and in batches <span class="count" id="waiting-count"></span></h2>
+					<div id="waiting"></div>
+				</section>
+				<section class="card queue" aria-labelledby="to_feature-heading">
+					<h2 id="to_feature-heading" tabindex="-1">Can be featured <span class="count" id="to_feature-count"></span></h2>
+					<p class="note">Finished journals whose players said they may be shown. Read each before featuring it: the encounters page is public.</p>
+					<div id="to_feature"></div>
+				</section>
+				<section class="card queue" aria-labelledby="featured-heading">
+					<h2 id="featured-heading" tabindex="-1">On the encounters page <span class="count" id="featured-count"></span></h2>
+					<div id="featured"></div>
+				</section>
+				<section class="card queue" aria-labelledby="closed-heading">
+					<h2 id="closed-heading" tabindex="-1">Closed <span class="count" id="closed-count"></span></h2>
+					<details>
+						<summary>Show the closed stories</summary>
+						<div id="closed"></div>
+					</details>
+				</section>
+
+				<section class="card settings" aria-labelledby="settings-heading">
+					<h2 id="settings-heading">Settings</h2>
+					<form id="settings"></form>
+				</section>
+				<section class="card" aria-labelledby="ledger-heading">
+					<h2 id="ledger-heading">Spending</h2>
+					<table id="ledger">
+						<thead><tr><th scope="col">Month</th><th scope="col" class="num">Spent</th><th scope="col" class="num">Journals</th></tr></thead>
+						<tbody></tbody>
+					</table>
+				</section>
+				<section class="card" aria-labelledby="runs-heading">
+					<h2 id="runs-heading">Recent runs</h2>
+					<div id="runs"></div>
+				</section>
+			</div>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="grass-edge"></div>
+		<div class="wrap">
+			<nav aria-label="Footer">
+			<a href="../../terms.html">Terms</a>
+			<a href="../../refunds.html">Refund policy</a>
+			<a href="../../privacy.html">Privacy</a>
+			<a href="../../contact.html">Contact</a>
+			</nav>
+			<p>Made by Adam Dumas, an individual, as a hobby. Contact: <a href="mailto:contact@misterinevitable.com">contact@misterinevitable.com</a></p>
+			<p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+		</div>
+	</footer>
+	<script type="module" src="queue.js"></script>
+</body>
+</html>
