@@ -1,9 +1,9 @@
-// Where the journal service's API is: a Cloudflare Worker (the private repo aldumas/night-warden-journals),
-// which keeps every key and secret; these pages only call it. On a local preview it's the Worker's own
-// local run (npm run dev there), whose SITE_ORIGIN must then list the preview's origin.
+// Where the journal service's API is: a Cloudflare Worker (the private repo aldumas/night-warden-journals)
+// on its own subdomain, which keeps every key and secret; these pages only call it. On a local preview
+// it's the Worker's own local run (npm run dev there), whose SITE_ORIGIN must then list the preview's origin.
 export const API = location.hostname === "localhost" || location.hostname === "127.0.0.1"
 	? "http://localhost:8787"
-	: "https://night-warden-journals.misterinevitable.workers.dev";
+	: "https://api.misterinevitable.com";
 
 /** Calls the API; resolves to its JSON answer, or throws an Error whose message is for the visitor. */
 export async function call(path, init = {}) {

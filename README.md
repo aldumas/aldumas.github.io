@@ -12,7 +12,7 @@ It's plain static HTML in `site/`, with no build step. Pushing changes under
 `share.html` (send a story; the mod's button opens it), `journal.html#<ticket>`
 (a story's own page), `encounters.html` (journals players agreed to show) and
 `queue.html` (the owner's page, behind the admin token). They're static: they
-call the service's API, a Cloudflare Worker in the private repo
+call the service's API at `api.misterinevitable.com`, a Cloudflare Worker in the private repo
 `aldumas/night-warden-journals`, which holds every key (`api.js` has its
 address). To preview them with a local run of the Worker, start it there with
 `npm run dev`, then serve this repo as below.
