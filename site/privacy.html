@@ -34,7 +34,18 @@
 			<h2>Email</h2>
 			<p>If you email me, I keep the conversation so I can reply and follow up.</p>
 			<h2>The mods</h2>
-			<p>My mods don't collect personal data or send anything over the internet. Night Warden runs on your own server or game and stores its settings and state in your world's files.</p>
+			<p>My mods don't collect personal data or send anything over the internet. Night Warden runs on your own server or game and stores its settings and state in your world's files. Its story window can have a button that opens the journal pages below; the mod sends nothing, and your story goes nowhere unless you paste it there and send it.</p>
+			<!-- Claude-generated draft, not yet Adam's: the journal service section below needs his review before it's published. -->
+			<h2 id="journals">Night Warden journals</h2>
+			<p>The <a href="mods/night-warden/share.html">journal pages</a> let you send the story of a Night Warden night and get back a journal written from it. They're the one part of this site that sends anything to a server.</p>
+			<ul>
+				<li><strong>What's kept:</strong> your story, your note if you write one, and the journal made from them, on Cloudflare's servers. They're deleted 90 days after the journal is made, or after I decide not to make one. Your story is written by the game and names nobody, with no coordinates.</li>
+				<li><strong>Who writes the journal:</strong> an AI model, Claude, made by Anthropic, which receives your story, and your note if I approve it. Anthropic's terms for its API cover how it handles them.</li>
+				<li><strong>The encounters page:</strong> only if you agree when you send your story, I may show your journal, and only the journal, on the <a href="mods/night-warden/encounters.html">encounters page</a>. You can withdraw that on your story's page at any time; a journal taken off is kept 90 more days, then deleted.</li>
+				<li><strong>Your IP address:</strong> I don't keep it. A scrambled form of it is kept for a day, to limit how many stories one address can send. Cloudflare, which runs the service and its check that a person is sending (Turnstile), sees it as part of the request; Cloudflare's privacy policy covers this.</li>
+				<li><strong>Notifications:</strong> if you ask to be told when your journal is ready, your browser gives me an address at its notification service (run by Google, Mozilla, Microsoft or Apple). I keep it only until that one notification is sent.</li>
+				<li><strong>In your browser:</strong> the pages remember the links of the stories you sent, in your browser's own storage, so the share page can list them. Nothing of that leaves your browser.</li>
+			</ul>
 			<h2>Your choices</h2>
 			<p>To ask what I hold about you or to have it deleted (apart from records I must keep for tax or payment purposes), email <a href="mailto:contact@misterinevitable.com">contact@misterinevitable.com</a>.</p>
 		</div>

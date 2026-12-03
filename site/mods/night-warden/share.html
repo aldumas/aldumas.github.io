@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Make a journal · Night Warden · Adam Dumas</title>
+	<meta name="description" content="Send the story of a Night Warden night and get back a journal written from it.">
+	<link rel="stylesheet" href="../../style.css">
+	<link rel="stylesheet" href="nw.css">
+	<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+</head>
+<body>
+	<a class="skip" href="#content">Skip to content</a>
+	<header class="site-header">
+		<div class="wrap">
+			<a class="brand" href="../../index.html">Adam Dumas <span>· Minecraft mods</span></a>
+			<nav aria-label="Main">
+			<a href="../../index.html">Home</a>
+			<a href="../../mods.html">Mods</a>
+			<a href="../../support.html">Support</a>
+			<a href="../../contact.html">Contact</a>
+			</nav>
+		</div>
+		<div class="grass-edge"></div>
+	</header>
+	<main id="content">
+		<div class="wrap">
+			<h1>Make a journal from your night</h1>
+			<p class="lede">Send the story of a Night Warden night, and get back a journal written from it, as if by someone who lived through it. Your story names nobody and has no coordinates.</p>
+			<p><a href="encounters.html">Read journals other players chose to share</a></p>
+
+			<section id="mine" class="card" hidden aria-labelledby="mine-heading">
+				<h2 id="mine-heading">Your stories</h2>
+				<p class="note">The stories you sent from this browser. Each link shows how its journal is getting on.</p>
+				<ul id="mine-list"></ul>
+			</section>
+
+			<section id="get" class="card" aria-labelledby="get-heading">
+				<h2 id="get-heading">Your story</h2>
+				<ol>
+					<li>In the game, run <code>/nightwarden me story</code> and press <strong>Copy the story</strong>.</li>
+					<li>Come back here and press <strong>Paste my story</strong>.</li>
+				</ol>
+				<div class="row"><button id="paste" type="button">Paste my story</button></div>
+				<label for="pasted">Or paste it into this box yourself:</label>
+				<textarea id="pasted" spellcheck="false"></textarea>
+				<div class="row"><button id="use" type="button" class="secondary">Use this story</button></div>
+			</section>
+
+			<section id="have" class="card" hidden aria-labelledby="have-heading">
+				<h2 id="have-heading" tabindex="-1">Your story</h2>
+				<pre id="story" tabindex="0" role="region" aria-label="Your story"></pre>
+
+				<label for="note">Anything you'd like to add about the night? (optional)</label>
+				<textarea id="note" maxlength="1000" class="short" aria-describedby="note-help"></textarea>
+				<p id="note-help" class="note small">Up to 1,000 characters, with no links. Leave out names, places and anything else personal. A person reads every note before a journal is made, which can take a few days. Without a note, your journal is usually ready within two hours.</p>
+
+				<details class="consent" open>
+					<summary>Before you send</summary>
+					<ul>
+						<li><strong>What's kept:</strong> your story, your note if you write one, and the journal made from them.</li>
+						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story and, if a person approves it, your note.</li>
+						<li><strong>Who reads it:</strong> a person reads every note before anything else happens, and reads a journal made with a note before you see it.</li>
+						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your note and your journal. Keep the link to yourself unless you want to share them.</li>
+						<li><strong>The encounters page, only if you tick the box below:</strong> we may show your journal on the <a href="encounters.html">encounters page</a> for anyone to read. Only the journal is shown, never your story or note. We pick which journals to show, so yours may not appear. You can change your mind on your story's page at any time, and a journal you take off leaves the page at once.</li>
+						<li><strong>For how long:</strong> your story, note and journal are deleted <span id="retention">90</span> days after the journal is made, or after we decide not to make one. A journal on the encounters page is kept while it's there, but your story and note are still deleted when those days are up. Once a journal is taken off, it's kept <span id="retention-again">90</span> more days, then deleted.</li>
+						<li><strong>Your IP address:</strong> we don't keep it. A scrambled form of it is kept for a day, so nobody can flood the journal maker.</li>
+					</ul>
+					<p>More in the <a href="../../privacy.html#journals">privacy policy</a>.</p>
+				</details>
+
+				<label class="check"><input id="share" type="checkbox"> <span>You may show my journal on the encounters page (optional).</span></label>
+
+				<div id="human" hidden></div>
+				<p id="human-help" class="note small" hidden>If the check above doesn't work for you, email your story to <a href="mailto:contact@misterinevitable.com">contact@misterinevitable.com</a> and I'll send it on for you.</p>
+				<div class="row">
+					<button id="send" type="button">Send my story</button>
+					<button id="send-plain" type="button" class="secondary" hidden>Send without the note</button>
+					<button id="other" type="button" class="secondary">Use another story</button>
+				</div>
+			</section>
+
+			<section id="sent" class="card" hidden aria-labelledby="sent-heading">
+				<h2 id="sent-heading" tabindex="-1">Sent</h2>
+				<p id="sent-what"></p>
+				<p>Your story's page: <a id="sent-link" href="journal.html"></a></p>
+				<p class="note">Bookmark it, or come back to this page in this browser: it lists the stories you sent.</p>
+				<div id="sent-notice" hidden></div>
+			</section>
+
+			<p id="status" class="status" role="status" aria-live="polite"></p>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="grass-edge"></div>
+		<div class="wrap">
+			<nav aria-label="Footer">
+			<a href="../../terms.html">Terms</a>
+			<a href="../../refunds.html">Refund policy</a>
+			<a href="../../privacy.html">Privacy</a>
+			<a href="../../contact.html">Contact</a>
+			</nav>
+			<p>Made by Adam Dumas, an individual, as a hobby. Contact: <a href="mailto:contact@misterinevitable.com">contact@misterinevitable.com</a></p>
+			<p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+		</div>
+	</footer>
+	<script type="module" src="share.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+// A story's own page (journal.html#<ticket>): how its journal is getting on, the journal once it's ready,
+// and the player's yes or no to having it on the encounters page. The ticket after # is the only key to
+// the story, and a browser never sends that part of the address to the site.
+import { call, post } from "./api.js";
+import { stateWords } from "./stories.js";
+import { offerNotice } from "./notify.js";
+
+const $ = (id) => document.getElementById(id);
+const ticket = location.hash.slice(1);
+const when = (ms) => new Date(ms).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+
+let offered = false;
+let noticeAllowed = false;
+let shareOk = false;
+let poll = null;
+
+/** Sets an element's text only when it changed, so a screen reader's place in it isn't lost on a reload. */
+function put(id, text) {
+	if ($(id).textContent !== text) {
+		$(id).textContent = text;
+	}
+}
+
+function show(view) {
+	put("state", stateWords(view));
+	const detail = [];
+	if (view.state === "waiting" && !view.paused && view.nextRunAt) {
+		detail.push(view.step === "queued" ? `It goes to the journal maker at ${when(view.nextRunAt)}.` : "The journal maker is writing it.");
+	}
+	if ((view.state === "declined" || view.state === "not_made") && view.reason) {
+		detail.push(`The reason: ${view.reason}`);
+	}
+	if (view.state === "done" && view.note && !view.noteUsed) {
+		detail.push("It was made without your note." + (view.reason ? ` The reason: ${view.reason}` : ""));
+	}
+	if (view.deletesAt) {
+		detail.push(`This page and its story are deleted on ${day(view.deletesAt)}.`);
+	}
+	put("detail", detail.join(" "));
+	$("journal-card").hidden = typeof view.journal !== "string";
+	put("journal", view.journal ?? "");
+	$("note-card").hidden = !view.note;
+	put("note", view.note ?? "");
+	$("story-card").hidden = typeof view.story !== "string";
+	put("story", view.story ?? "");
+	// Nothing more comes once it's closed: no more reloads
+	if (["done", "declined", "not_made", "deleted"].includes(view.state) && poll !== null) {
+		clearInterval(poll);
+		poll = null;
+	}
+	showShare(view);
+	noticeAllowed = view.noticeAllowed === true;
+	if (noticeAllowed && !offered) {
+		offered = true;
+		offerNotice($("notice"), ticket, () => noticeAllowed);
+	}
+	if (!noticeAllowed) {
+		$("notice").hidden = true;
+	}
+}
+
+function showShare(view) {
+	const open = typeof view.shareOk === "boolean" && view.state !== "deleted" && view.state !== "declined" && view.state !== "not_made";
+	$("share-card").hidden = !open;
+	if (!open) {
+		return;
+	}
+	shareOk = view.shareOk;
+	put("share-state", view.featured
+		? "Your journal is on the encounters page, for anyone to read. Only the journal is shown, never your story or note."
+		: shareOk
+			? "You said we may show your journal on the encounters page. We pick which journals to show, so it may not appear."
+			: "Your journal isn't on the encounters page, and won't be unless you say we may show it.");
+	$("share-toggle").textContent = shareOk ? "Don't show my journal" : "You may show my journal";
+}
+
+$("share-toggle").addEventListener("click", async () => {
+	const button = $("share-toggle");
+	button.disabled = true;
+	$("share-status").textContent = "";
+	try {
+		const yes = !shareOk;
+		await post(`/api/stories/${encodeURIComponent(ticket)}/share`, { share: yes });
+		await load();
+		$("share-status").textContent = yes ? "Done: we may show your journal." : "Done: your journal won't be shown.";
+		$("share-status").classList.remove("problem");
+	} catch (e) {
+		$("share-status").textContent = e.message;
+		$("share-status").classList.add("problem");
+	} finally {
+		button.disabled = false;
+	}
+});
+
+async function load() {
+	try {
+		show(await call(`/api/stories/${encodeURIComponent(ticket)}`));
+	} catch (e) {
+		$("state").textContent = e.status === 404 ? "There's no story with this link." : e.message;
+	}
+}
+
+if (ticket === "") {
+	$("state").textContent = "This page needs the link you were given when you sent your story.";
+} else {
+	// Check again now and then while the page is open and something is still to come; show() stops it after
+	poll = setInterval(() => {
+		if (!document.hidden) {
+			load();
+		}
+	}, 5 * 60 * 1000);
+	load();
+}

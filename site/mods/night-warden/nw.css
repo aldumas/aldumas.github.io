@@ -1,0 +1,133 @@
+/*
+  Night Warden's journal pages (share, journal, encounters, queue): what they add to the site's
+  style.css, which they load first. The site has no forms elsewhere, so buttons, text boxes and
+  checkboxes are drawn here in the site's idiom: a black outline with a light top-left bevel and a
+  dark bottom-right one, like the game's menus. The pages call the journal service's API
+  (api.js); nothing here talks to a server.
+*/
+
+:root {
+	--warn: #ffb59a;
+	--good: #a6f0a0;
+	--sunk: var(--panel-dark);
+	--field-edge: #7d8699;
+}
+
+.lede { color: var(--muted); font-size: 19px; margin: 0 0 8px; }
+.note { color: var(--muted); }
+.small { font-size: 15px; }
+
+/* Raised, like the game's buttons; pressed swaps the bevel */
+button {
+	font: 18px/1 var(--pixel);
+	letter-spacing: 0.02em;
+	min-height: 44px;
+	padding: 12px 18px 10px;
+	color: #0a1f22;
+	background: var(--accent);
+	border: 3px solid #000;
+	box-shadow: inset 3px 3px 0 #b8fff6, inset -3px -3px 0 #1a9d90;
+	cursor: pointer;
+}
+button:hover { background: var(--accent-strong); }
+button:active { box-shadow: inset -3px -3px 0 #b8fff6, inset 3px 3px 0 #1a9d90; }
+button.secondary {
+	color: var(--text);
+	background: var(--panel-light);
+	/* Its fill is close to the panel's, so the edge is what clears 3:1 */
+	border-color: var(--field-edge);
+	box-shadow: inset 3px 3px 0 #48506a, inset -3px -3px 0 var(--panel-dark);
+}
+button.secondary:hover { background: #3a4153; }
+button.secondary:active { box-shadow: inset -3px -3px 0 #48506a, inset 3px 3px 0 var(--panel-dark); }
+button.danger { color: #2a0f06; background: var(--warn); box-shadow: inset 3px 3px 0 #ffe0d4, inset -3px -3px 0 #c9704f; }
+button.danger:hover { background: #ffcbb7; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.small { font-size: 16px; min-height: 36px; padding: 8px 12px 6px; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0; }
+
+label { display: block; margin: 16px 0 6px; color: var(--muted); }
+
+/* Sunk into the panel: the bevel the other way round */
+textarea, pre, input[type="text"], input[type="password"], input[type="number"] {
+	display: block;
+	width: 100%;
+	font: 15px/1.55 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+	color: var(--text);
+	background: var(--sunk);
+	/* The field's edge clears 3:1 against the panel, so it can be found; the bevel inside is the site's look */
+	border: 3px solid var(--field-edge);
+	box-shadow: inset 3px 3px 0 #000, inset -3px -3px 0 var(--panel-light);
+	padding: 12px 14px;
+	margin: 0;
+}
+input[type="text"], input[type="password"], input[type="number"] { font-family: inherit; font-size: 17px; }
+textarea { min-height: 12rem; resize: vertical; }
+textarea.short { min-height: 6rem; }
+/* Read-only text: the black edge, since nothing is typed into it */
+pre { border-color: #000; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; margin: 0 0 12px; }
+
+/* A checkbox with its label beside it, the whole line clickable */
+.check { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0; color: var(--text); cursor: pointer; }
+.check input { width: 24px; height: 24px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.check span { flex: 1; }
+
+.consent { margin: 18px 0; }
+.consent summary { cursor: pointer; font-weight: 600; }
+.consent li { margin: 6px 0; }
+
+/* A journal to read: prose, not code */
+.journal {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-size: 18px;
+	line-height: 1.7;
+	background: var(--sunk);
+	border: 3px solid #000;
+	box-shadow: inset 3px 3px 0 #000, inset -3px -3px 0 var(--panel-light);
+	padding: 18px 22px;
+}
+
+.status { min-height: 1.65em; }
+.problem { color: var(--warn); }
+.ok { color: var(--good); }
+
+/* The encounters page: one card a journal */
+.encounter h2 { margin-bottom: 4px; }
+.encounter .when { color: var(--muted); margin: 0 0 16px; font-size: 15px; }
+
+/* The queue: the owner's page */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; padding: 0; list-style: none; }
+.stats li { margin: 0; background: var(--panel); border: 3px solid #000; box-shadow: inset 3px 3px 0 var(--panel-light), inset -3px -3px 0 var(--panel-dark); padding: 14px 16px; }
+.stats li::marker { content: none; }
+.stats .number { display: block; font: 28px/1.2 var(--pixel); color: var(--text); text-shadow: 2px 2px 0 var(--shadow); }
+.stats .label { color: var(--muted); font-size: 15px; }
+
+.jump { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 0 0 8px; list-style: none; }
+.jump li { margin: 0; }
+.jump li::marker { content: none; }
+
+.queue > h2 { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+.queue > h2 .count { font-size: 18px; color: var(--muted); text-shadow: none; }
+.queue article { border-top: 3px solid #000; padding: 16px 0 4px; }
+.queue article:first-of-type { border-top: 0; padding-top: 4px; }
+.queue h3 { margin: 0 0 8px; font-size: 20px; }
+.queue pre { max-height: 16rem; }
+.queue .tag { margin: 0 8px 8px 0; }
+.queue .meta { color: var(--muted); font-size: 15px; margin: 0 0 10px; }
+.queue details { margin: 8px 0; }
+.queue summary { cursor: pointer; color: var(--accent); }
+.tag.quiet { color: var(--text); background: var(--panel-light); box-shadow: inset -2px -2px 0 var(--panel-dark), inset 2px 2px 0 #48506a; }
+
+.settings .field { margin: 0 0 18px; }
+.settings .field label { margin: 0 0 4px; color: var(--text); font-weight: 600; }
+.settings .field p { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+.settings input[type="number"] { max-width: 14rem; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 2px solid var(--panel-light); }
+th { color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; }
+
+[hidden] { display: none !important; }

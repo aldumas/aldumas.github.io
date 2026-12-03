@@ -1,0 +1,181 @@
+// The share page: takes a pasted story (or one from an older mod's link), shows it, and sends it to the
+// journal service only when the player presses Send.
+import { call, post } from "./api.js";
+import { storyFromFragment, looksLikeStory, StoryLinkError } from "./story-link.js";
+import { rememberStory, myStories, stateWords } from "./stories.js";
+import { offerNotice } from "./notify.js";
+
+const $ = (id) => document.getElementById(id);
+let story = "";
+
+function say(text, problem = false) {
+	$("status").textContent = text;
+	$("status").classList.toggle("problem", problem);
+}
+
+function show(text) {
+	story = text;
+	$("story").textContent = text;
+	$("get").hidden = true;
+	$("have").hidden = false;
+	$("sent").hidden = true;
+	$("have-heading").focus();
+}
+
+function take(text) {
+	if (!looksLikeStory(text)) {
+		say("That doesn't look like a story from /nightwarden me story: it starts with \"Night\" and its number, then \"From server\".", true);
+		return;
+	}
+	say("");
+	show(text.trim() + "\n");
+}
+
+$("note").addEventListener("input", () => {
+	$("send-plain").hidden = $("note").value.trim() === "";
+});
+
+async function send(withNote) {
+	const note = withNote ? $("note").value : "";
+	if (!termsLoaded) {
+		say("The page is still getting ready, or couldn't reach the journal service. Wait a moment, or reload the page, then send.", true);
+		return;
+	}
+	if (checkFailed) {
+		say("The check that a person is sending couldn't load, so your story can't be sent from here right now. Try again in a while, or email it as the note below the buttons says.", true);
+		return;
+	}
+	if (siteKey !== null && token === null) {
+		say("Do the check above first, then send.", true);
+		return;
+	}
+	const buttons = document.querySelectorAll("button");
+	buttons.forEach((b) => b.disabled = true);
+	say("Sending…");
+	try {
+		let reply;
+		try {
+			reply = await post("/api/stories", { story, note, share: $("share").checked, turnstile: token });
+		} catch (e) {
+			// The service's own refusals already say the story is still here; a network failure doesn't
+			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
+		}
+		const link = new URL(`journal.html#${reply.ticket}`, location.href).href;
+		rememberStory(reply.ticket, story);
+		$("sent-link").href = link;
+		$("sent-link").textContent = link;
+		$("sent-what").textContent = reply.status === "note_review"
+			? "A person reads your note first, which can take a few days. Then your journal is usually ready within two hours."
+			: "Your journal is usually ready within two hours.";
+		$("have").hidden = true;
+		$("sent").hidden = false;
+		say("");
+		$("sent-heading").focus();
+		listMine();
+		offerNotice($("sent-notice"), reply.ticket);
+	} catch (e) {
+		say(e.message, true);
+	} finally {
+		// A token is good once: the next send needs a fresh check
+		if (widget !== null) {
+			token = null;
+			window.turnstile.reset(widget);
+		}
+		buttons.forEach((b) => b.disabled = false);
+	}
+}
+
+$("send").addEventListener("click", () => send(true));
+$("send-plain").addEventListener("click", () => send(false));
+$("paste").addEventListener("click", async () => {
+	try {
+		take(await navigator.clipboard.readText());
+	} catch {
+		say("This browser didn't let the page read your clipboard. Paste the story into the box instead.", true);
+		$("pasted").focus();
+	}
+});
+$("use").addEventListener("click", () => take($("pasted").value));
+$("other").addEventListener("click", () => {
+	$("have").hidden = true;
+	$("get").hidden = false;
+	say("");
+	$("paste").focus();
+});
+
+function listMine() {
+	const mine = myStories();
+	$("mine").hidden = mine.length === 0;
+	const list = $("mine-list");
+	list.replaceChildren();
+	for (const entry of mine) {
+		const item = document.createElement("li");
+		const a = document.createElement("a");
+		a.href = `journal.html#${entry.ticket}`;
+		a.textContent = entry.label;
+		const state = document.createElement("span");
+		state.className = "note";
+		item.append(a, " ", state);
+		list.append(item);
+		call(`/api/stories/${entry.ticket}`).then((v) => {
+			state.textContent = "· " + stateWords(v);
+		}).catch(() => {});
+	}
+}
+listMine();
+
+// The bot check (Turnstile), shown only when the service has a site key; its token goes with the story
+let siteKey = null;
+let token = null;
+let widget = null;
+// Send waits until the service has said whether a check is needed
+let termsLoaded = false;
+let checkFailed = false;
+function showCheck() {
+	const script = document.createElement("script");
+	script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+	script.async = true;
+	script.addEventListener("load", () => {
+		$("human").hidden = false;
+		$("human-help").hidden = false;
+		widget = window.turnstile.render($("human"), {
+			sitekey: siteKey,
+			theme: "dark",
+			callback: (t) => { token = t; },
+			"expired-callback": () => { token = null; },
+			"error-callback": () => { token = null; },
+		});
+	});
+	script.addEventListener("error", () => {
+		checkFailed = true;
+		$("human-help").hidden = false;
+		say("The check that a person is sending couldn't load, so your story can't be sent right now. Try again in a while.", true);
+	});
+	document.head.append(script);
+}
+
+// The retention period is a setting: the consent text says the one in force before anything is sent
+call("/api/terms").then((t) => {
+	if (Number.isInteger(t.retentionDays)) {
+		$("retention").textContent = String(t.retentionDays);
+		$("retention-again").textContent = String(t.retentionDays);
+	}
+	if (typeof t.turnstileSiteKey === "string" && t.turnstileSiteKey !== "") {
+		siteKey = t.turnstileSiteKey;
+		showCheck();
+	}
+	termsLoaded = true;
+}).catch(() => {
+	say("The journal service can't be reached right now, so your story can't be sent yet. Try reloading the page in a few minutes.", true);
+});
+
+try {
+	const fromLink = await storyFromFragment(location.hash);
+	if (fromLink !== null) {
+		// Out of the address bar, so a copied or bookmarked address doesn't carry the story
+		history.replaceState(null, "", location.pathname + location.search);
+		take(fromLink);
+	}
+} catch (e) {
+	say(e instanceof StoryLinkError ? e.message : "This link's story couldn't be read. Copy the story in the game and paste it here instead.", true);
+}
