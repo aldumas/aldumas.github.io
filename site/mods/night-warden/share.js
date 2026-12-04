@@ -13,9 +13,80 @@ function say(text, problem = false) {
 	$("status").classList.toggle("problem", problem);
 }
 
+/** A line the game wrote at a time of the night: those get a note button (the header and the summary don't). */
+const MOMENT = /^\d{1,2}:\d\d [ap]m: /;
+const MAX_LINE_NOTES = 20;
+
+/** The story as a list, a note button beside each moment; a pressed button opens a box under its line. */
+function showLines(text) {
+	const list = $("story");
+	list.replaceChildren();
+	text.trimEnd().split("\n").forEach((line, i) => {
+		const item = document.createElement("li");
+		const words = document.createElement("span");
+		words.id = `line-${i + 1}`;
+		words.textContent = line;
+		item.append(words);
+		if (i >= 2 && MOMENT.test(line)) {
+			const add = document.createElement("button");
+			add.type = "button";
+			add.className = "small secondary";
+			add.textContent = "Add what was happening";
+			add.setAttribute("aria-describedby", words.id);
+			add.setAttribute("aria-expanded", "false");
+			add.addEventListener("click", () => toggleNote(item, add, i + 1));
+			item.append(" ", add);
+		}
+		list.append(item);
+	});
+}
+
+function toggleNote(item, button, number) {
+	const open = item.querySelector(".line-note");
+	if (open !== null) {
+		open.remove();
+		button.textContent = "Add what was happening";
+		button.setAttribute("aria-expanded", "false");
+		updateSendPlain();
+		return;
+	}
+	if (document.querySelectorAll(".line-note").length >= MAX_LINE_NOTES) {
+		say(`You can add notes to ${MAX_LINE_NOTES} lines at most.`, true);
+		return;
+	}
+	const box = document.createElement("div");
+	box.className = "line-note";
+	const label = document.createElement("label");
+	label.htmlFor = `note-${number}`;
+	label.textContent = "What was happening around then?";
+	const area = document.createElement("textarea");
+	area.id = `note-${number}`;
+	area.className = "line";
+	area.maxLength = 300;
+	area.dataset.line = String(number);
+	area.setAttribute("aria-describedby", `line-${number}`);
+	area.addEventListener("input", updateSendPlain);
+	box.append(label, area);
+	item.append(box);
+	button.textContent = "Remove this note";
+	button.setAttribute("aria-expanded", "true");
+	area.focus();
+}
+
+function lineNotes() {
+	return [...document.querySelectorAll("textarea.line")]
+		.map((area) => ({ line: Number(area.dataset.line), text: area.value }))
+		.filter((n) => n.text.trim() !== "");
+}
+
+function updateSendPlain() {
+	$("send-plain").hidden = $("note").value.trim() === "" && lineNotes().length === 0;
+}
+
 function show(text) {
 	story = text;
-	$("story").textContent = text;
+	showLines(text);
+	updateSendPlain();
 	$("get").hidden = true;
 	$("have").hidden = false;
 	$("sent").hidden = true;
@@ -31,12 +102,11 @@ function take(text) {
 	show(text.trim() + "\n");
 }
 
-$("note").addEventListener("input", () => {
-	$("send-plain").hidden = $("note").value.trim() === "";
-});
+$("note").addEventListener("input", updateSendPlain);
 
 async function send(withNote) {
 	const note = withNote ? $("note").value : "";
+	const notes = withNote ? lineNotes() : [];
 	if (!termsLoaded) {
 		say("The page is still getting ready, or couldn't reach the journal service. Wait a moment, or reload the page, then send.", true);
 		return;
@@ -55,7 +125,7 @@ async function send(withNote) {
 	try {
 		let reply;
 		try {
-			reply = await post("/api/stories", { story, note, share: $("share").checked, turnstile: token });
+			reply = await post("/api/stories", { story, note, lineNotes: notes, share: $("share").checked, turnstile: token });
 		} catch (e) {
 			// The service's own refusals already say the story is still here; a network failure doesn't
 			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
@@ -65,7 +135,7 @@ async function send(withNote) {
 		$("sent-link").href = link;
 		$("sent-link").textContent = link;
 		$("sent-what").textContent = reply.status === "note_review"
-			? "A person reads your note first, which can take a few days. Then your journal is usually ready within two hours."
+			? "A person reads your notes first, which can take a few days. Then your journal is usually ready within two hours."
 			: "Your journal is usually ready within two hours.";
 		$("have").hidden = true;
 		$("sent").hidden = false;

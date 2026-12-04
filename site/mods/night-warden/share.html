@@ -51,21 +51,22 @@
 
 			<section id="have" class="card" hidden aria-labelledby="have-heading">
 				<h2 id="have-heading" tabindex="-1">Your story</h2>
-				<pre id="story" tabindex="0" role="region" aria-label="Your story"></pre>
+				<p id="lines-help" class="note">Remember what was going on at a moment? Press <strong>Add what was happening</strong> beside its line and say what you were doing, seeing or feeling then, so the journal can tell it at that moment. Up to 20 lines, 300 characters each. All optional.</p>
+				<ol id="story" class="story-lines" aria-label="Your story, line by line"></ol>
 
-				<label for="note">Anything you'd like to add about the night? (optional)</label>
+				<label for="note">Anything you'd like to add about the night as a whole? (optional)</label>
 				<textarea id="note" maxlength="1000" class="short" aria-describedby="note-help"></textarea>
-				<p id="note-help" class="note small">Up to 1,000 characters, with no links. Leave out names, places and anything else personal. A person reads every note before a journal is made, which can take a few days. Without a note, your journal is usually ready within two hours.</p>
+				<p id="note-help" class="note small">Up to 1,000 characters, with no links. In this note and the notes on lines, leave out names, places and anything else personal. A person reads every note before a journal is made, which can take a few days. Without notes, your journal is usually ready within two hours.</p>
 
 				<details class="consent" open>
 					<summary>Before you send</summary>
 					<ul>
-						<li><strong>What's kept:</strong> your story, your note if you write one, and the journal made from them.</li>
-						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story and, if a person approves it, your note.</li>
-						<li><strong>Who reads it:</strong> a person reads every note before anything else happens, and reads a journal made with a note before you see it.</li>
-						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your note and your journal. Keep the link to yourself unless you want to share them.</li>
-						<li><strong>The encounters page, only if you tick the box below:</strong> we may show your journal on the <a href="encounters.html">encounters page</a> for anyone to read. Only the journal is shown, never your story or note. We pick which journals to show, so yours may not appear. You can change your mind on your story's page at any time, and a journal you take off leaves the page at once.</li>
-						<li><strong>For how long:</strong> your story, note and journal are deleted <span id="retention">90</span> days after the journal is made, or after we decide not to make one. A journal on the encounters page is kept while it's there, but your story and note are still deleted when those days are up. Once a journal is taken off, it's kept <span id="retention-again">90</span> more days, then deleted.</li>
+						<li><strong>What's kept:</strong> your story, your notes if you write any, and the journal made from them.</li>
+						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story and, if a person approves them, your notes.</li>
+						<li><strong>Who reads it:</strong> a person reads every note before anything else happens, and reads a journal made with notes before you see it.</li>
+						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your notes and your journal. Keep the link to yourself unless you want to share them.</li>
+						<li><strong>The encounters page, only if you tick the box below:</strong> we may show your journal on the <a href="encounters.html">encounters page</a> for anyone to read. Only the journal is shown, never your story or notes. We pick which journals to show, so yours may not appear. You can change your mind on your story's page at any time, and a journal you take off leaves the page at once.</li>
+						<li><strong>For how long:</strong> your story, notes and journal are deleted <span id="retention">90</span> days after the journal is made, or after we decide not to make one. A journal on the encounters page is kept while it's there, but your story and notes are still deleted when those days are up. Once a journal is taken off, it's kept <span id="retention-again">90</span> more days, then deleted.</li>
 						<li><strong>Your IP address:</strong> we don't keep it. A scrambled form of it is kept for a day, so nobody can flood the journal maker.</li>
 					</ul>
 					<p>More in the <a href="../../privacy.html#journals">privacy policy</a>.</p>
@@ -77,7 +78,7 @@
 				<p id="human-help" class="note small" hidden>If the check above doesn't work for you, email your story to <a href="mailto:contact@misterinevitable.com">contact@misterinevitable.com</a> and I'll send it on for you.</p>
 				<div class="row">
 					<button id="send" type="button">Send my story</button>
-					<button id="send-plain" type="button" class="secondary" hidden>Send without the note</button>
+					<button id="send-plain" type="button" class="secondary" hidden>Send without my notes</button>
 					<button id="other" type="button" class="secondary">Use another story</button>
 				</div>
 			</section>

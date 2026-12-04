@@ -22,6 +22,16 @@ function put(id, text) {
 	}
 }
 
+/** A note on a line: the line it's on, then what the player wrote, both as text. */
+function lineNoteItem(n) {
+	const item = document.createElement("li");
+	const at = document.createElement("span");
+	at.className = "at";
+	at.textContent = n.at;
+	item.append(at, n.text);
+	return item;
+}
+
 function show(view) {
 	put("state", stateWords(view));
 	const detail = [];
@@ -31,8 +41,9 @@ function show(view) {
 	if ((view.state === "declined" || view.state === "not_made") && view.reason) {
 		detail.push(`The reason: ${view.reason}`);
 	}
-	if (view.state === "done" && view.note && !view.noteUsed) {
-		detail.push("It was made without your note." + (view.reason ? ` The reason: ${view.reason}` : ""));
+	const noted = Boolean(view.note) || (view.lineNotes ?? []).length > 0;
+	if (view.state === "done" && noted && !view.noteUsed) {
+		detail.push("It was made without your notes." + (view.reason ? ` The reason: ${view.reason}` : ""));
 	}
 	if (view.deletesAt) {
 		detail.push(`This page and its story are deleted on ${day(view.deletesAt)}.`);
@@ -40,8 +51,10 @@ function show(view) {
 	put("detail", detail.join(" "));
 	$("journal-card").hidden = typeof view.journal !== "string";
 	put("journal", view.journal ?? "");
-	$("note-card").hidden = !view.note;
+	$("note-card").hidden = !noted;
 	put("note", view.note ?? "");
+	$("note").hidden = !view.note;
+	$("line-notes").replaceChildren(...(view.lineNotes ?? []).map(lineNoteItem));
 	$("story-card").hidden = typeof view.story !== "string";
 	put("story", view.story ?? "");
 	// Nothing more comes once it's closed: no more reloads

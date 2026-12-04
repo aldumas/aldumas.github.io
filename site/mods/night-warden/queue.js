@@ -91,6 +91,17 @@ function storyCard(s, group) {
 		a.append(el("p", s.note_used ? "Note (approved for the journal):" : "Note:"));
 		a.append(el("pre", s.note));
 	}
+	const lineNotes = s.line_notes ? JSON.parse(s.line_notes) : [];
+	if (lineNotes.length > 0) {
+		a.append(el("p", s.note_used ? "Notes on lines (approved for the journal):" : "Notes on lines:"));
+		const list = el("ul", undefined, { className: "note-lines" });
+		for (const n of lineNotes) {
+			const item = el("li");
+			item.append(el("span", `Line ${n.line}: ${n.at}`, { className: "at" }), el("span", n.text));
+			list.append(item);
+		}
+		a.append(list);
+	}
 	if (s.reason) a.append(el("p", `Reason given: ${s.reason}`, { className: "note" }));
 	if (s.journal) {
 		const open = group === "journal_review" || group === "to_feature";

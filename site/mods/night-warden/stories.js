@@ -41,7 +41,7 @@ export function stateWords(view) {
 		case "not_made":
 			return "No journal was made.";
 		case "deleted":
-			return "Its story, note and journal have been deleted.";
+			return "Its story, notes and journal have been deleted.";
 		default:
 			return "There's no story with this link.";
 	}
