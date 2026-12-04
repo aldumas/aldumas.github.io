@@ -77,9 +77,12 @@ textarea.short { min-height: 6rem; }
 	list-style: none;
 	overflow-wrap: anywhere;
 }
-.story-lines li { margin: 0 0 8px; }
+.story-lines li { margin: 0 0 8px; display: grid; grid-template-columns: 36px 1fr; column-gap: 10px; align-items: start; }
 .story-lines li::marker { content: none; }
-.story-lines button { margin-left: 4px; vertical-align: middle; }
+/* A square sign button; its name says what it does at which time */
+.story-lines .plus { width: 36px; min-height: 36px; padding: 0; font: 700 24px/1 system-ui, sans-serif; }
+.story-lines li > span:not(.plus-gap) { padding-top: 7px; }
+.line-note { grid-column: 2; }
 .line-note label { margin: 8px 0 4px; }
 textarea.line { min-height: 4.5rem; }
 .note-lines { margin: 0 0 12px; padding: 0; list-style: none; }

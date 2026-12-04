@@ -26,27 +26,37 @@ function showLines(text) {
 		const words = document.createElement("span");
 		words.id = `line-${i + 1}`;
 		words.textContent = line;
-		item.append(words);
 		if (i >= 2 && MOMENT.test(line)) {
 			const add = document.createElement("button");
 			add.type = "button";
-			add.className = "small secondary";
-			add.textContent = "Add what was happening";
+			add.className = "small secondary plus";
+			setPlus(add, false, line);
 			add.setAttribute("aria-describedby", words.id);
-			add.setAttribute("aria-expanded", "false");
-			add.addEventListener("click", () => toggleNote(item, add, i + 1));
-			item.append(" ", add);
+			add.addEventListener("click", () => toggleNote(item, add, i + 1, line));
+			item.append(add);
+		} else {
+			// Keeps the lines lined up with the ones that have a button
+			item.append(Object.assign(document.createElement("span"), { className: "plus-gap" }));
 		}
+		item.append(words);
 		list.append(item);
 	});
 }
 
-function toggleNote(item, button, number) {
+/** The button's sign, and its name for a screen reader and the tooltip: the time it's on, as a sign alone says nothing. */
+function setPlus(button, open, line) {
+	const time = MOMENT.exec(line)[0].replace(/: $/, "");
+	button.textContent = open ? "−" : "+";
+	button.setAttribute("aria-label", open ? `Remove your note at ${time}` : `Add what was happening at ${time}`);
+	button.title = open ? "Remove this note" : "Add what was happening";
+	button.setAttribute("aria-expanded", String(open));
+}
+
+function toggleNote(item, button, number, line) {
 	const open = item.querySelector(".line-note");
 	if (open !== null) {
 		open.remove();
-		button.textContent = "Add what was happening";
-		button.setAttribute("aria-expanded", "false");
+		setPlus(button, false, line);
 		updateSendPlain();
 		return;
 	}
@@ -68,8 +78,7 @@ function toggleNote(item, button, number) {
 	area.addEventListener("input", updateSendPlain);
 	box.append(label, area);
 	item.append(box);
-	button.textContent = "Remove this note";
-	button.setAttribute("aria-expanded", "true");
+	setPlus(button, true, line);
 	area.focus();
 }
 
