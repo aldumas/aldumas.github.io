@@ -34,3 +34,6 @@ site, work across mods, mods without a repo yet) are cards on the
 **Workshop** Fizzy board. Read `docs/agents/fizzy-api.md` before any Fizzy
 call: it names the board, and the only two changes agents may make there.
 Write "card #N" for a Fizzy card, since its numbers overlap GitHub's.
+The parts of `docs/agents/fizzy-api*.md` between `<!-- shared:NAME -->`
+markers are word for word the same in Night Warden's repo, whose drift
+check compares them: change both copies together.

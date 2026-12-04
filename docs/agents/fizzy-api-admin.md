@@ -1,7 +1,7 @@
 # Fizzy API: administration
 
 <!-- shared:fizzy-api-admin -->
-<!-- Word for word the same in each repo that drives Fizzy (aldumas/night-warden's docs/agents/cross-repo.md): change it in all of them. -->
+<!-- Word for word the same in each repo that drives Fizzy: change it in all of them. -->
 The account-management side of the Fizzy API (board access and publishing, users, tokens, exports, webhooks, settings), and every write agents don't make. Setup, conventions, shapes and the everyday endpoints are in `fizzy-api.md`; read it first. Most of these need an admin or owner role, and agents send none of the writes here (`fizzy-api.md`, "What agents may change").
 
 Every path starts with `/:account_slug` unless marked "no slug". `204` = no body; `201` = the new object.

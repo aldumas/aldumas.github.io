@@ -28,7 +28,7 @@ There's no Fizzy connector, and the user turned down third-party Fizzy MCP serve
 - **Token**: a personal access token in `FIZZY_TOKEN`, set in the cloud environment, never in a file: this repo is public. It is a `Read + Write` token, since Fizzy has no narrower scope; the limit above is a rule, not something Fizzy enforces. A `Read` token's write gets `401`. Keep the token out of files, commits, logs and command echoes.
 
 <!-- shared:fizzy-api -->
-<!-- From here to the end, word for word the same in each repo that drives Fizzy (aldumas/night-warden's docs/agents/cross-repo.md): change it in all of them. -->
+<!-- From here to the end, word for word the same in each repo that drives Fizzy: change it in all of them. -->
 ```bash
 fizzy() {  # fizzy METHOD PATH [JSON]   e.g. fizzy GET /my/identity
 	curl -sS -X "$1" "https://app.fizzy.do$2" \
