@@ -75,11 +75,20 @@ function toggleNote(item, button, number, line) {
 	area.maxLength = 300;
 	area.dataset.line = String(number);
 	area.setAttribute("aria-describedby", `line-${number}`);
-	area.addEventListener("input", updateSendPlain);
+	area.addEventListener("input", () => {
+		grow(area);
+		updateSendPlain();
+	});
 	box.append(label, area);
 	item.append(box);
 	setPlus(button, true, line);
 	area.focus();
+}
+
+/** Grows a note box with its text, so the whole note shows, however narrow the window: up to 300 characters is never long. */
+function grow(area) {
+	area.style.height = "auto";
+	area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
 }
 
 function lineNotes() {
@@ -112,6 +121,8 @@ function take(text) {
 }
 
 $("note").addEventListener("input", updateSendPlain);
+// A narrower or wider window rewraps the notes: each box fits its text again
+addEventListener("resize", () => document.querySelectorAll("textarea.line").forEach(grow));
 
 async function send(withNote) {
 	const note = withNote ? $("note").value : "";

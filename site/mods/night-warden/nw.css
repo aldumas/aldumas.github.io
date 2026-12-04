@@ -84,12 +84,12 @@ textarea.short { min-height: 6rem; }
 .story-lines li > span:not(.plus-gap) { padding-top: 7px; }
 .line-note { grid-column: 2; }
 .line-note label { margin: 8px 0 4px; }
-textarea.line { min-height: 4.5rem; }
+/* Three lines to start; share.js grows it with the text, so a whole note always shows */
+textarea.line { min-height: 5.5rem; resize: none; overflow: hidden; }
 /* Only when the window is too narrow for the indented box to hold a sentence (a phone, or a page
-   zoomed to 400%): the box takes the panel's full width, and is tall enough to show most of a note */
+   zoomed to 400%): the box takes the panel's full width */
 @media (max-width: 400px) {
 	.line-note { grid-column: 1 / -1; }
-	textarea.line { min-height: 8.5rem; }
 }
 .note-lines { margin: 0 0 12px; padding: 0; list-style: none; }
 .note-lines li::marker { content: none; }
