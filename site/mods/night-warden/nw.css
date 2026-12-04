@@ -84,6 +84,8 @@ textarea.short { min-height: 6rem; }
 .story-lines li > span:not(.plus-gap) { padding-top: 7px; }
 .line-note { grid-column: 2; }
 .line-note label { margin: 8px 0 4px; }
+/* A box's characters left, just under it */
+.left { margin: 4px 0 0; text-align: right; }
 /* Three lines to start; share.js grows it with the text, so a whole note always shows */
 textarea.line { min-height: 5.5rem; resize: none; overflow: hidden; }
 /* Only when the window is too narrow for the indented box to hold a sentence (a phone, or a page

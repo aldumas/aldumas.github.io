@@ -74,12 +74,17 @@ function toggleNote(item, button, number, line) {
 	area.className = "line";
 	area.maxLength = 300;
 	area.dataset.line = String(number);
-	area.setAttribute("aria-describedby", `line-${number}`);
+	const left = document.createElement("p");
+	left.id = `left-${number}`;
+	left.className = "note small left";
+	area.setAttribute("aria-describedby", `line-${number} left-${number}`);
 	area.addEventListener("input", () => {
 		grow(area);
+		showLeft(area, left);
 		updateSendPlain();
 	});
-	box.append(label, area);
+	showLeft(area, left);
+	box.append(label, area, left);
 	item.append(box);
 	setPlus(button, true, line);
 	area.focus();
@@ -89,6 +94,17 @@ function toggleNote(item, button, number, line) {
 function grow(area) {
 	area.style.height = "auto";
 	area.style.height = `${area.scrollHeight + area.offsetHeight - area.clientHeight}px`;
+}
+
+/**
+ * How many characters a box has left, under it. Read with the box's description when it gets focus,
+ * not on every key; near the end, the count is spoken as it changes, so a screen reader hears it run out.
+ */
+function showLeft(area, left) {
+	const n = area.maxLength - area.value.length;
+	left.textContent = `${n.toLocaleString("en")} character${n === 1 ? "" : "s"} left`;
+	left.classList.toggle("problem", n <= 20);
+	left.setAttribute("aria-live", n <= 20 ? "polite" : "off");
 }
 
 function lineNotes() {
@@ -120,7 +136,10 @@ function take(text) {
 	show(text.trim() + "\n");
 }
 
-$("note").addEventListener("input", updateSendPlain);
+$("note").addEventListener("input", () => {
+	showLeft($("note"), $("note-left"));
+	updateSendPlain();
+});
 // A narrower or wider window rewraps the notes: each box fits its text again
 addEventListener("resize", () => document.querySelectorAll("textarea.line").forEach(grow));
 
