@@ -27,6 +27,8 @@ There's no Fizzy connector, and the user turned down third-party Fizzy MCP serve
 - **Host**: `https://app.fizzy.do`, which the session's cloud environment must allow (its settings: Network access, Allowed domains). A `CONNECT tunnel failed, response 403` from curl means this session's environment doesn't allow it.
 - **Token**: a personal access token in `FIZZY_TOKEN`, set in the cloud environment, never in a file: this repo is public. It is a `Read + Write` token, since Fizzy has no narrower scope; the limit above is a rule, not something Fizzy enforces. A `Read` token's write gets `401`. Keep the token out of files, commits, logs and command echoes.
 
+<!-- shared:fizzy-api -->
+<!-- From here to the end, word for word the same in each repo that drives Fizzy: change it in all of them. -->
 ```bash
 fizzy() {  # fizzy METHOD PATH [JSON]   e.g. fizzy GET /my/identity
 	curl -sS -X "$1" "https://app.fizzy.do$2" \
@@ -142,3 +144,4 @@ Every path starts with `/:account_slug`. These are the reads plus the two writes
 **File a card's idea as an issue** (the only writes agents make; see the top of this file): find the **Issue filed** column on this repo's board (`GET /boards/:id/columns`, by `name`) → create the GitHub issue(s), each body linking the card's `url` → `GET /cards/:n`, and stop unless its `board.id` is this repo's board → unless `description_html` already links every issue, `PUT /cards/:n` with `{"card": {"description": "<the inside of description_html><p>GitHub: <a href=\"…\">#N</a></p>"}}` → `POST /cards/:n/triage {"column_id"}` → `GET /cards/:n` and check the old description survived, the link is there and `column.name` is "Issue filed". If a response differs from this file, stop, tell the user, and fix this file.
 
 **Search**: `GET /cards?board_ids[]=<this board>&terms[]=login&terms[]=mobile` (this board's cards matching both), narrowed further with `indexed_by`. Always pass `board_ids[]`.
+<!-- /shared:fizzy-api -->
