@@ -4,6 +4,7 @@
 import { call, post } from "./api.js";
 import { stateWords } from "./stories.js";
 import { offerNotice } from "./notify.js";
+import { untagged, untaggedStory } from "./story-link.js";
 
 const $ = (id) => document.getElementById(id);
 const ticket = location.hash.slice(1);
@@ -27,7 +28,7 @@ function lineNoteItem(n) {
 	const item = document.createElement("li");
 	const at = document.createElement("span");
 	at.className = "at";
-	at.textContent = n.at;
+	at.textContent = untagged(n.at);
 	item.append(at, n.text);
 	return item;
 }
@@ -56,7 +57,8 @@ function show(view) {
 	$("note").hidden = !view.note;
 	$("line-notes").replaceChildren(...(view.lineNotes ?? []).map(lineNoteItem));
 	$("story-card").hidden = typeof view.story !== "string";
-	put("story", view.story ?? "");
+	// Without the source tags, which are for the journal service
+	put("story", typeof view.story === "string" ? untaggedStory(view.story) : "");
 	// Nothing more comes once it's closed: no more reloads
 	if (["done", "declined", "not_made", "deleted"].includes(view.state) && poll !== null) {
 		clearInterval(poll);
