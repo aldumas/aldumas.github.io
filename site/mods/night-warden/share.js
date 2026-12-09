@@ -1,7 +1,7 @@
 // The share page: takes a pasted story (or one from an older mod's link), shows it, and sends it to the
 // journal service only when the player presses Send.
 import { call, post } from "./api.js";
-import { storyFromFragment, looksLikeStory, StoryLinkError } from "./story-link.js";
+import { storyFromFragment, looksLikeStory, StoryLinkError, untagged } from "./story-link.js";
 import { rememberStory, myStories, stateWords } from "./stories.js";
 import { offerNotice } from "./notify.js";
 
@@ -13,11 +13,15 @@ function say(text, problem = false) {
 	$("status").classList.toggle("problem", problem);
 }
 
-/** A line the game wrote at a time of the night: those get a note button (the header and the summary don't). */
+/** A line the game wrote at a time of the night, its tag taken off: those get a note button (the heading and the summary don't). */
 const MOMENT = /^\d{1,2}:\d\d [ap]m: /;
 const MAX_LINE_NOTES = 20;
 
-/** The story as a list, a note button beside each moment; a pressed button opens a box under its line. */
+/**
+ * The story as a list, a note button beside each moment; a pressed button opens a box under its line. Each line
+ * is shown without its source tag; the story is sent as copied, tags and all, and a note keeps its line's
+ * number in it.
+ */
 function showLines(text) {
 	const list = $("story");
 	list.replaceChildren();
@@ -25,14 +29,16 @@ function showLines(text) {
 		const item = document.createElement("li");
 		const words = document.createElement("span");
 		words.id = `line-${i + 1}`;
-		words.textContent = line;
-		if (i >= 2 && MOMENT.test(line)) {
+		const shown = i >= 3 ? untagged(line) : line;
+		words.textContent = shown;
+		// Lines 1 to 3 are the heading: its night, its codes and its sources are no moment
+		if (i >= 3 && MOMENT.test(shown)) {
 			const add = document.createElement("button");
 			add.type = "button";
 			add.className = "small secondary plus";
-			setPlus(add, false, line);
+			setPlus(add, false, shown);
 			add.setAttribute("aria-describedby", words.id);
-			add.addEventListener("click", () => toggleNote(item, add, i + 1, line));
+			add.addEventListener("click", () => toggleNote(item, add, i + 1, shown));
 			item.append(add);
 		} else {
 			// Keeps the lines lined up with the ones that have a button
@@ -129,7 +135,7 @@ function show(text) {
 
 function take(text) {
 	if (!looksLikeStory(text)) {
-		say("That doesn't look like a story from /nightwarden me story: it starts with \"Night\" and its number, then \"From server\".", true);
+		say("That doesn't look like a story from /nightwarden me story: it starts with \"Night\" and its number, then \"From server\" and \"Sources\".", true);
 		return;
 	}
 	say("");
@@ -173,9 +179,12 @@ async function send(withNote) {
 		rememberStory(reply.ticket, story);
 		$("sent-link").href = link;
 		$("sent-link").textContent = link;
-		$("sent-what").textContent = reply.status === "note_review"
+		const dropped = Number.isInteger(reply.droppedLines) && reply.droppedLines > 0
+			? ` ${reply.droppedLines === 1 ? "1 line another mod wrote was" : `${reply.droppedLines} lines other mods wrote were`} left out of your story, with any note on ${reply.droppedLines === 1 ? "it" : "them"}.`
+			: "";
+		$("sent-what").textContent = (reply.status === "note_review"
 			? "A person reads your notes first, which can take a few days. Then your journal is usually ready within two hours."
-			: "Your journal is usually ready within two hours.";
+			: "Your journal is usually ready within two hours.") + dropped;
 		$("have").hidden = true;
 		$("sent").hidden = false;
 		say("");
