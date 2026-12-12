@@ -122,6 +122,12 @@ function storyCard(s, group) {
 		d.append(el("summary", "What the check fixed"), el("pre", s.findings));
 		a.append(d);
 	}
+	if (s.plan) {
+		// The draft's plan: what it chose to keep, sum and leave out, and the turn it built
+		const d = el("details");
+		d.append(el("summary", "The draft's plan"), el("pre", s.plan));
+		a.append(d);
+	}
 	if (s.story) {
 		const d = el("details");
 		d.append(el("summary", "Story"), el("pre", s.story));
