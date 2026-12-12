@@ -51,7 +51,13 @@ function showLines(text) {
 			// Named for its line, since the circle alone says nothing
 			pick.setAttribute("aria-label", `The moment I'll remember: ${shown}`);
 			pick.title = "The moment I'll remember";
-			item.append(add, pick);
+			pick.setAttribute("aria-describedby", "moment-help");
+			// Only the hunt's own lines: the service drops another mod's line, and a moment on it with it
+			if (!/^\[[a-z]+\] /.test(line) || line.startsWith("[nightwarden] ")) {
+				item.append(add, pick);
+			} else {
+				item.append(add, Object.assign(document.createElement("span"), { className: "pick-gap" }));
+			}
 		} else {
 			// Keeps the lines lined up with the ones that have a button and a circle
 			item.append(Object.assign(document.createElement("span"), { className: "plus-gap" }),
@@ -104,12 +110,13 @@ function chosen() {
 
 /** The labels of the choices the service left out, as it names them (a menu's key, or "moment"). */
 function droppedWords(keys) {
-	const labels = keys.map((key) => (key === "moment" ? menus?.moment?.label : menus?.menus.find((m) => m.key === key)?.label) ?? key);
+	const moment = keys.includes("moment") ? " The line you picked as the moment you'll remember isn't one the journal reads, so it was left out." : "";
+	const labels = keys.filter((key) => key !== "moment").map((key) => menus?.menus.find((m) => m.key === key)?.label ?? key);
 	if (labels.length === 0) {
-		return "";
+		return moment;
 	}
 	const quoted = labels.map((l) => `"${l}"`).join(", ");
-	return ` Your story has nothing for ${labels.length === 1 ? "this choice" : "these choices"}, so ${labels.length === 1 ? "it was" : "they were"} left out: ${quoted}.`;
+	return ` Your story has nothing for ${labels.length === 1 ? "this choice" : "these choices"}, so ${labels.length === 1 ? "it was" : "they were"} left out: ${quoted}.${moment}`;
 }
 
 /** The button's sign, and its name for a screen reader and the tooltip: the time it's on, as a sign alone says nothing. */
