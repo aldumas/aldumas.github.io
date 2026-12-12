@@ -102,6 +102,14 @@ function storyCard(s, group) {
 		}
 		a.append(list);
 	}
+	if (s.choices) {
+		// The player's fixed choices, as the service names them; the model reads only their fixed phrases
+		a.append(el("p", "Choices:"));
+		const list = el("dl", undefined, { className: "facts" });
+		for (const c of s.choices.menus) list.append(el("dt", c.menu), el("dd", c.option));
+		if (s.choices.moment) list.append(el("dt", s.choices.moment.label), el("dd", s.choices.moment.at));
+		a.append(list);
+	}
 	if (s.reason) a.append(el("p", `Reason given: ${s.reason}`, { className: "note" }));
 	if (s.journal) {
 		const open = group === "journal_review" || group === "to_feature";

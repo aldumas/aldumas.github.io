@@ -52,6 +52,10 @@
 			<section id="have" class="card" hidden aria-labelledby="have-heading">
 				<h2 id="have-heading" tabindex="-1">Your story</h2>
 				<p id="lines-help" class="note">Remember what was going on at a moment? Press <strong>+</strong> at the start of its line and say what you were doing, seeing or feeling then, so the journal can tell it at that moment. Up to 20 lines, 300 characters each. All optional.</p>
+				<div id="moment-none" hidden>
+					<p id="moment-help" class="note">Is there one moment you'll remember most? Pick the circle at the start of its line, and the journal dwells there longest. Optional.</p>
+					<label class="check"><input id="moment-0" type="radio" name="moment" value="" checked> <span>No moment picked</span></label>
+				</div>
 				<ol id="story" class="story-lines" aria-label="Your story, line by line"></ol>
 
 				<label for="note">Anything you'd like to add about the night as a whole? (optional)</label>
@@ -59,13 +63,19 @@
 				<p id="note-left" class="note small left">1,000 characters left</p>
 				<p id="note-help" class="note small">Up to 1,000 characters, with no links. In this note and the notes on lines, leave out names, places and anything else personal. A person reads every note before a journal is made, which can take a few days. Without notes, your journal is usually ready within two hours.</p>
 
+				<fieldset id="choices" class="choices" hidden aria-describedby="choices-help">
+					<legend>About you and the night (optional)</legend>
+					<p id="choices-help" class="note small">Pick any that fit, and the journal is written that way. Leave one at "Let the journal decide" and the journal chooses. Nobody needs to read these first, so they don't hold your journal up. If your story has nothing for one of them, it's left out, and you're told when you send.</p>
+					<div id="choices-menus"></div>
+				</fieldset>
+
 				<details class="consent" open>
 					<summary>Before you send</summary>
 					<ul>
-						<li><strong>What's kept:</strong> your story, your notes if you write any, and the journal made from them.</li>
-						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story and, if a person approves them, your notes.</li>
+						<li><strong>What's kept:</strong> your story, your notes if you write any, the choices you pick, and the journal made from them.</li>
+						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story, your choices and, if a person approves them, your notes.</li>
 						<li><strong>Who reads it:</strong> a person reads every note before anything else happens, and reads a journal made with notes before you see it.</li>
-						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your notes and your journal. Keep the link to yourself unless you want to share them.</li>
+						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your notes, your choices and your journal. Keep the link to yourself unless you want to share them.</li>
 						<li><strong>The encounters page, only if you tick the box below:</strong> we may show your journal on the <a href="encounters.html">encounters page</a> for anyone to read. Only the journal is shown, never your story or notes. We pick which journals to show, so yours may not appear. You can change your mind on your story's page at any time, and a journal you take off leaves the page at once.</li>
 						<li><strong>For how long:</strong> your story, notes and journal are deleted <span id="retention">90</span> days after the journal is made, or after we decide not to make one. A journal on the encounters page is kept while it's there, but your story and notes are still deleted when those days are up. Once a journal is taken off, it's kept <span id="retention-again">90</span> more days, then deleted.</li>
 						<li><strong>Your IP address:</strong> we don't keep it. A scrambled form of it is kept for a day, so nobody can flood the journal maker.</li>

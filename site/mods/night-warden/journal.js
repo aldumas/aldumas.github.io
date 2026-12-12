@@ -33,6 +33,18 @@ function lineNoteItem(n) {
 	return item;
 }
 
+/** The choices made (as the service names them: each menu's label and the option's, and the moment's line), as a term and its answer each. */
+function choiceItems(choices) {
+	const pairs = (choices?.menus ?? []).map((c) => [c.menu, c.option]);
+	if (choices?.moment) {
+		pairs.push([choices.moment.label, untagged(choices.moment.at)]);
+	}
+	return pairs.flatMap(([term, answer]) => [
+		Object.assign(document.createElement("dt"), { textContent: term }),
+		Object.assign(document.createElement("dd"), { textContent: answer }),
+	]);
+}
+
 function show(view) {
 	put("state", stateWords(view));
 	const detail = [];
@@ -56,6 +68,12 @@ function show(view) {
 	put("note", view.note ?? "");
 	$("note").hidden = !view.note;
 	$("line-notes").replaceChildren(...(view.lineNotes ?? []).map(lineNoteItem));
+	const choices = choiceItems(view.choices);
+	$("choices-card").hidden = choices.length === 0;
+	// Rebuilt only when it changed, as put() does, so a screen reader's place isn't lost on a reload
+	if ($("choices").textContent !== choices.map((c) => c.textContent).join("")) {
+		$("choices").replaceChildren(...choices);
+	}
 	$("story-card").hidden = typeof view.story !== "string";
 	// Without the source tags, which are for the journal service
 	put("story", typeof view.story === "string" ? untaggedStory(view.story) : "");

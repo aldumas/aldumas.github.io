@@ -16,15 +16,19 @@ function say(text, problem = false) {
 /** A line the game wrote at a time of the night, its tag taken off: those get a note button (the heading and the summary don't). */
 const MOMENT = /^\d{1,2}:\d\d [ap]m: /;
 const MAX_LINE_NOTES = 20;
+/** The menus of fixed choices, from the journal service; null until it answers, and if it can't. */
+let menus = null;
 
 /**
- * The story as a list, a note button beside each moment; a pressed button opens a box under its line. Each line
- * is shown without its source tag; the story is sent as copied, tags and all, and a note keeps its line's
- * number in it.
+ * The story as a list, a note button beside each moment, and the circle that picks it as the moment the player
+ * will remember (one radio group for the whole story, apart from the notes and their limit); a pressed note
+ * button opens a box under its line. Each line is shown without its source tag; the story is sent as copied,
+ * tags and all, and a note or the moment keeps its line's number in it.
  */
 function showLines(text) {
 	const list = $("story");
 	list.replaceChildren();
+	$("moment-0").checked = true;
 	text.trimEnd().split("\n").forEach((line, i) => {
 		const item = document.createElement("li");
 		const words = document.createElement("span");
@@ -39,14 +43,73 @@ function showLines(text) {
 			setPlus(add, false, shown);
 			add.setAttribute("aria-describedby", words.id);
 			add.addEventListener("click", () => toggleNote(item, add, i + 1, shown));
-			item.append(add);
+			const pick = document.createElement("input");
+			pick.type = "radio";
+			pick.name = "moment";
+			pick.value = String(i + 1);
+			pick.className = "moment-pick";
+			// Named for its line, since the circle alone says nothing
+			pick.setAttribute("aria-label", `The moment I'll remember: ${shown}`);
+			pick.title = "The moment I'll remember";
+			item.append(add, pick);
 		} else {
-			// Keeps the lines lined up with the ones that have a button
-			item.append(Object.assign(document.createElement("span"), { className: "plus-gap" }));
+			// Keeps the lines lined up with the ones that have a button and a circle
+			item.append(Object.assign(document.createElement("span"), { className: "plus-gap" }),
+				Object.assign(document.createElement("span"), { className: "pick-gap" }));
 		}
 		item.append(words);
 		list.append(item);
 	});
+}
+
+/** Shows the menus of choices, every one offered, "Let the journal decide" the default; and the moment's circles. */
+function showChoices() {
+	const holder = $("choices-menus");
+	holder.replaceChildren();
+	for (const menu of menus.menus) {
+		const label = document.createElement("label");
+		label.htmlFor = `choice-${menu.key}`;
+		label.textContent = menu.label;
+		const select = document.createElement("select");
+		select.id = `choice-${menu.key}`;
+		select.dataset.menu = menu.key;
+		select.append(new Option("Let the journal decide", "", true, true));
+		for (const option of menu.options) {
+			select.append(new Option(option.label, option.key));
+		}
+		holder.append(label, select);
+	}
+	$("choices").hidden = false;
+	$("moment-none").hidden = false;
+	$("story").classList.add("with-moments");
+}
+
+/** The choices to send: each menu picked, and the moment's line; none at all before the menus came. */
+function chosen() {
+	if (menus === null) {
+		return {};
+	}
+	const picks = {};
+	for (const select of document.querySelectorAll("select[data-menu]")) {
+		if (select.value !== "") {
+			picks[select.dataset.menu] = select.value;
+		}
+	}
+	const moment = document.querySelector("input[name=moment]:checked");
+	if (moment !== null && moment.value !== "") {
+		picks.moment = Number(moment.value);
+	}
+	return picks;
+}
+
+/** The labels of the choices the service left out, as it names them (a menu's key, or "moment"). */
+function droppedWords(keys) {
+	const labels = keys.map((key) => (key === "moment" ? menus?.moment?.label : menus?.menus.find((m) => m.key === key)?.label) ?? key);
+	if (labels.length === 0) {
+		return "";
+	}
+	const quoted = labels.map((l) => `"${l}"`).join(", ");
+	return ` Your story has nothing for ${labels.length === 1 ? "this choice" : "these choices"}, so ${labels.length === 1 ? "it was" : "they were"} left out: ${quoted}.`;
 }
 
 /** The button's sign, and its name for a screen reader and the tooltip: the time it's on, as a sign alone says nothing. */
@@ -152,6 +215,8 @@ addEventListener("resize", () => document.querySelectorAll("textarea.line").forE
 async function send(withNote) {
 	const note = withNote ? $("note").value : "";
 	const notes = withNote ? lineNotes() : [];
+	// Sent with or without the notes: no person needs to read them first
+	const choices = chosen();
 	if (!termsLoaded) {
 		say("The page is still getting ready, or couldn't reach the journal service. Wait a moment, or reload the page, then send.", true);
 		return;
@@ -170,7 +235,7 @@ async function send(withNote) {
 	try {
 		let reply;
 		try {
-			reply = await post("/api/stories", { story, note, lineNotes: notes, share: $("share").checked, turnstile: token });
+			reply = await post("/api/stories", { story, note, lineNotes: notes, share: $("share").checked, turnstile: token, choices });
 		} catch (e) {
 			// The service's own refusals already say the story is still here; a network failure doesn't
 			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
@@ -184,7 +249,7 @@ async function send(withNote) {
 			: "";
 		$("sent-what").textContent = (reply.status === "note_review"
 			? "A person reads your notes first, which can take a few days. Then your journal is usually ready within two hours."
-			: "Your journal is usually ready within two hours.") + dropped;
+			: "Your journal is usually ready within two hours.") + dropped + droppedWords(Array.isArray(reply.droppedChoices) ? reply.droppedChoices : []);
 		$("have").hidden = true;
 		$("sent").hidden = false;
 		say("");
@@ -271,6 +336,14 @@ function showCheck() {
 	});
 	document.head.append(script);
 }
+
+// The menus of choices: shown only once the service has said what they are; without them, the page works as before
+call("/api/choices").then((c) => {
+	if (Array.isArray(c.menus) && typeof c.moment?.label === "string") {
+		menus = c;
+		showChoices();
+	}
+}).catch(() => {});
 
 // The retention period is a setting: the consent text says the one in force before anything is sent
 call("/api/terms").then((t) => {
