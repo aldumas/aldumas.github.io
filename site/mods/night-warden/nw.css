@@ -224,3 +224,10 @@ th { color: var(--muted); font-weight: 600; }
 td.num, th.num { text-align: right; }
 
 [hidden] { display: none !important; }
+
+/* The pickup code (#651): the code and the command, in the page's own colours, wrapping on a narrow screen */
+.pickup-code, .pickup-command { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.pickup-code { font-size: 1.15em; letter-spacing: 0.05em; }
+.pickup-command { user-select: all; }
+/* The story's link after sending is one long word: it wraps rather than widen a narrow screen */
+#sent-link { overflow-wrap: anywhere; }

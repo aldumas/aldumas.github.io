@@ -4,6 +4,7 @@ import { call, post } from "./api.js";
 import { storyFromFragment, looksLikeStory, StoryLinkError, untagged } from "./story-link.js";
 import { rememberStory, myStories, stateWords } from "./stories.js";
 import { offerNotice } from "./notify.js";
+import { showPickup } from "./pickup.js";
 
 const $ = (id) => document.getElementById(id);
 let story = "";
@@ -295,7 +296,12 @@ async function send(withNote) {
 			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
 		}
 		const link = new URL(`journal.html#${reply.ticket}`, location.href).href;
-		rememberStory(reply.ticket, story);
+		const pickupCode = typeof reply.pickupCode === "string" ? reply.pickupCode : null;
+		rememberStory(reply.ticket, story, pickupCode);
+		$("sent-pickup").hidden = pickupCode === null;
+		if (pickupCode !== null) {
+			showPickup($("sent-pickup-code"), pickupCode);
+		}
 		$("sent-link").href = link;
 		$("sent-link").textContent = link;
 		const dropped = Number.isInteger(reply.droppedLines) && reply.droppedLines > 0

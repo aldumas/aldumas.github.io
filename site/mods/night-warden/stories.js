@@ -1,5 +1,5 @@
-// "Your stories": the tickets this browser sent, kept only in this browser, and the words for each state
-// of a story, shared by the share page and the journal page.
+// "Your stories": the tickets this browser sent, with each one's pickup code (#651), kept only in this browser,
+// and the words for each state of a story, shared by the share page and the journal page.
 
 const KEY = "nwj.stories";
 
@@ -13,14 +13,40 @@ export function myStories() {
 	}
 }
 
-/** Remembers a sent story by its ticket, labelled by its night ("Night 712, sent 2 Dec"). */
-export function rememberStory(ticket, story) {
+/**
+ * Remembers a sent story by its ticket, labelled by its night ("Night 712, sent 2 Dec"), with its pickup code (#651),
+ * which the service can't give again. An entry from before pickup codes has none.
+ */
+export function rememberStory(ticket, story, pickupCode = null) {
 	const night = /^Night (\d+)/.exec(story)?.[1];
 	const label = `${night ? `Night ${night}` : "A story"}, sent ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+	save([{ ticket, label, pickupCode }, ...myStories().filter((e) => e.ticket !== ticket)].slice(0, 50));
+}
+
+/** The pickup code this browser has for a story, or null. */
+export function pickupCodeOf(ticket) {
+	const code = myStories().find((e) => e.ticket === ticket)?.pickupCode;
+	return typeof code === "string" ? code : null;
+}
+
+/** Keeps a story's new pickup code (the old one no longer works); a story this browser didn't send is added unlabelled. */
+export function setPickupCode(ticket, pickupCode) {
+	const list = myStories();
+	const entry = list.find((e) => e.ticket === ticket);
+	if (entry === undefined) {
+		// Claude-generated draft, not yet Adam's: this label (#651) needs his review before it's published
+		list.unshift({ ticket, label: "A story opened from its link", pickupCode });
+	} else {
+		entry.pickupCode = pickupCode;
+	}
+	save(list.slice(0, 50));
+}
+
+function save(list) {
 	try {
-		localStorage.setItem(KEY, JSON.stringify([{ ticket, label }, ...myStories().filter((e) => e.ticket !== ticket)].slice(0, 50)));
+		localStorage.setItem(KEY, JSON.stringify(list));
 	} catch {
-		// A private window or blocked storage: the link is still shown to bookmark
+		// A private window or blocked storage: the link and the code are still shown, to note down
 	}
 }
 
