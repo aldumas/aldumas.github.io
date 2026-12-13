@@ -68,7 +68,52 @@ function showLines(text) {
 	});
 }
 
-/** Shows the menus of choices, every one offered, "Let the journal decide" the default; and the moment's circles. */
+/** A line of the hunt at a time of the night, as the journal service reads it: what follows the time. */
+const TIMED = /^\[nightwarden\] (?:1[0-2]|[1-9]):[0-5]\d [ap]m: (.*)$/;
+
+/**
+ * The kinds of moment the story has ("dawn", "last"), found as the journal service finds them: a line of the
+ * hunt whose first sentence, or one after it, starts with one of the kind's phrases. Null when the service
+ * didn't say how, so every menu stays offered.
+ */
+function momentKinds(text) {
+	if (menus?.moments === undefined || menus.moments === null || typeof menus.moments !== "object") {
+		return null;
+	}
+	const sentences = text.split(/\r?\n/).flatMap((line) => {
+		const rest = TIMED.exec(line)?.[1];
+		return rest === undefined ? [] : [rest];
+	});
+	const kinds = new Set();
+	for (const [kind, phrases] of Object.entries(menus.moments)) {
+		if (sentences.some((s) => phrases.some((p) => s.startsWith(p) || s.includes(`. ${p}`)))) {
+			kinds.add(kind);
+		}
+	}
+	return kinds;
+}
+
+/**
+ * Offers only the menus this story can hold: "How you felt as you died" on a night the player died, and so
+ * on. A hidden menu goes back to "Let the journal decide", so nothing it held is sent.
+ */
+function fitChoices() {
+	const kinds = momentKinds(story);
+	for (const menu of menus?.menus ?? []) {
+		const select = $(`choice-${menu.key}`);
+		if (select === null) {
+			continue;
+		}
+		const offered = kinds === null || !Array.isArray(menu.needs) || menu.needs.some((kind) => kinds.has(kind));
+		select.hidden = !offered;
+		select.labels.forEach((label) => { label.hidden = !offered; });
+		if (!offered) {
+			select.value = "";
+		}
+	}
+}
+
+/** Shows the menus of choices the story can hold, "Let the journal decide" the default; and the moment's circles. */
 function showChoices() {
 	const holder = $("choices-menus");
 	holder.replaceChildren();
@@ -85,6 +130,7 @@ function showChoices() {
 		}
 		holder.append(label, select);
 	}
+	fitChoices();
 	$("choices").hidden = false;
 	$("moment-none").hidden = false;
 	$("story").classList.add("with-moments");
@@ -196,6 +242,7 @@ function updateSendPlain() {
 function show(text) {
 	story = text;
 	showLines(text);
+	fitChoices();
 	updateSendPlain();
 	$("get").hidden = true;
 	$("have").hidden = false;
