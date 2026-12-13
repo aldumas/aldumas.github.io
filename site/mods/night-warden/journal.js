@@ -2,7 +2,8 @@
 // and the player's yes or no to having it on the encounters page. The ticket after # is the only key to
 // the story, and a browser never sends that part of the address to the site.
 import { call, post } from "./api.js";
-import { stateWords } from "./stories.js";
+import { pickupCodeOf, setPickupCode, stateWords } from "./stories.js";
+import { showPickup } from "./pickup.js";
 import { offerNotice } from "./notify.js";
 import { untagged, untaggedStory } from "./story-link.js";
 
@@ -82,6 +83,7 @@ function show(view) {
 		clearInterval(poll);
 		poll = null;
 	}
+	showPickupCard(view);
 	showShare(view);
 	noticeAllowed = view.noticeAllowed === true;
 	if (noticeAllowed && !offered) {
@@ -92,6 +94,40 @@ function show(view) {
 		$("notice").hidden = true;
 	}
 }
+
+/** The pickup code (#651), while a journal is or may be coming: this browser's, or a way to make a new one. */
+function showPickupCard(view) {
+	const open = !["declined", "not_made", "deleted"].includes(view.state);
+	$("pickup-card").hidden = !open;
+	if (!open) {
+		return;
+	}
+	const code = pickupCodeOf(ticket);
+	$("pickup-none").hidden = code !== null;
+	// Rebuilt only when the code changed, so a screen reader's place isn't lost on a reload
+	if (code !== null && !$("pickup-code").textContent.includes(code)) {
+		showPickup($("pickup-code"), code);
+	}
+}
+
+$("pickup-new").addEventListener("click", async () => {
+	const button = $("pickup-new");
+	button.disabled = true;
+	$("pickup-status").textContent = "";
+	try {
+		const reply = await post(`/api/stories/${encodeURIComponent(ticket)}/pickup`, {});
+		setPickupCode(ticket, reply.pickupCode);
+		await load();
+		// Claude-generated draft, not yet Adam's: this line (#651) needs his review before it's published
+		$("pickup-status").textContent = `Done: your new pickup code is ${reply.pickupCode}. The old one no longer works.`;
+		$("pickup-status").classList.remove("problem");
+	} catch (e) {
+		$("pickup-status").textContent = e.message;
+		$("pickup-status").classList.add("problem");
+	} finally {
+		button.disabled = false;
+	}
+});
 
 function showShare(view) {
 	const open = typeof view.shareOk === "boolean" && view.state !== "deleted" && view.state !== "declined" && view.state !== "not_made";

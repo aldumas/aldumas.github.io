@@ -86,6 +86,8 @@ const SETTINGS = {
 	dailyCap: ["Journals a day", "The most stories sent to the journal maker in one day (UTC). 0 pauses it."],
 	queueCap: ["Queue limit", "Past this many waiting for review or a batch, new stories are turned away."],
 	submitsPerAddress: ["Stories a day from one address", "Stops one visitor flooding the queue."],
+	// Claude-generated draft, not yet Adam's: this label (#651) needs his review before it's published
+	pickupMissesPerAddress: ["Pickup misses a day from one address", "Pickup codes that match no story, from one address, before every pickup from it is refused until tomorrow (UTC). A code for a story still waiting isn't a miss. A game server's players share its address."],
 	retentionDays: ["Days kept", "How long a finished story, note and journal are kept. Featured journals stay while featured."],
 	screenNotes: ["Screen notes first", "A model reads each note first and lets through those that are fine; only the notes it isn't sure of wait for you. Off: every note waits for you."],
 	reviewStep: ["Read every journal first", "Every journal waits for you before its player sees it. Off: only a journal with a spoiler term waits; one made with a note doesn't."],
