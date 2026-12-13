@@ -92,6 +92,10 @@ const SETTINGS = {
 	screenNotes: ["Screen notes first", "A model reads each note first and lets through those that are fine; only the notes it isn't sure of wait for you. Off: every note waits for you."],
 	reviewStep: ["Read every journal first", "Every journal waits for you before its player sees it. Off: only a journal with a spoiler term waits; one made with a note doesn't."],
 	estimateCents: ["Cost of one journal, in cents", "What a journal (draft and check) is reckoned to cost before its real cost is known."],
+	// Claude-generated draft, not yet Adam's: this label (#652) needs his review before it's published
+	watchCheckAfterSeconds: ["Seconds between a game server's checks for a waiting journal", "The least time a game server waits between reads of a waiting story's status file. Raise it to cut the reads; it reaches every waiting story within a few runs. 300 to 86,400 (a day).", [300, 86400]],
+	// Claude-generated draft, not yet Adam's: this label (#652) needs his review before it's published
+	watchJournalDays: ["Days a game server can fetch a finished journal", "How long after a journal is finished a game server can still fetch it for its player when they click its chat line. Under 15, a server may offer a journal it can no longer fetch; the pickup code still works. 1 to 365.", [1, 365]],
 };
 
 // The screen's verdict on a note and its category, in words: shown as text, never as a colour alone
@@ -222,7 +226,8 @@ function settingsForm(settings) {
 	const form = $("settings");
 	form.replaceChildren();
 	for (const [key, value] of Object.entries(settings)) {
-		const [label, help] = SETTINGS[key] ?? [key, ""];
+		// A third entry is the setting's range, so the browser refuses a value outside it before sending
+		const [label, help, range] = SETTINGS[key] ?? [key, ""];
 		const field = el("div", undefined, { className: "field" });
 		const id = `setting-${key}`;
 		if (typeof value === "boolean") {
@@ -233,7 +238,8 @@ function settingsForm(settings) {
 		} else {
 			field.append(el("label", label, { htmlFor: id }));
 			if (help) field.append(el("p", help, { id: `${id}-help` }));
-			const input = el("input", undefined, { type: "number", id, name: key, value: String(value), min: "0", step: key.endsWith("Cents") ? "any" : "1", required: true });
+			const input = el("input", undefined, { type: "number", id, name: key, value: String(value), min: String(range?.[0] ?? 0), step: key.endsWith("Cents") ? "any" : "1", required: true });
+			if (range !== undefined) input.max = String(range[1]);
 			if (help) input.setAttribute("aria-describedby", `${id}-help`);
 			field.append(input);
 		}

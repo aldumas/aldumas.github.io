@@ -20,6 +20,18 @@ const MAX_LINE_NOTES = 20;
 /** The menus of fixed choices, from the journal service; null until it answers, and if it can't. */
 let menus = null;
 
+/** The Watch line (aldumas/night-warden#652): the hash of the secret the player's server keeps, after the server line. */
+const WATCH_LINE = /^Watch: /;
+
+/**
+ * The index of the heading's last line, its Sources line: the third, or the fourth after a Watch line. A story too
+ * damaged to have one keeps the old three-line heading.
+ */
+function headingEnd(lines) {
+	const at = lines.slice(0, 4).findIndex((line) => line.startsWith("Sources:"));
+	return at >= 0 ? at : 2;
+}
+
 /**
  * The story as a list, a note button beside each moment, and the circle that picks it as the moment the player
  * will remember (one radio group for the whole story, apart from the notes and their limit); a pressed note
@@ -30,14 +42,21 @@ function showLines(text) {
 	const list = $("story");
 	list.replaceChildren();
 	$("moment-0").checked = true;
-	text.trimEnd().split("\n").forEach((line, i) => {
+	const lines = text.trimEnd().split("\n");
+	const heading = headingEnd(lines);
+	lines.forEach((line, i) => {
 		const item = document.createElement("li");
 		const words = document.createElement("span");
 		words.id = `line-${i + 1}`;
-		const shown = i >= 3 ? untagged(line) : line;
-		words.textContent = shown;
-		// Lines 1 to 3 are the heading: its night, its codes and its sources are no moment
-		if (i >= 3 && MOMENT.test(shown)) {
+		const shown = i > heading ? untagged(line) : line;
+		// The Watch line keeps its place, so every line keeps its pasted number, but is shown as words: its 64
+		// characters mean nothing to read, and a screen reader would spell them out. The story is sent as pasted.
+		// Claude-generated draft, not yet Adam's: this line's words (#652) need his review before they're published
+		words.textContent = i <= heading && WATCH_LINE.test(line)
+			? "Watch line: sent with the story, so your server can tell you in game when the journal is ready."
+			: shown;
+		// The heading (its night, its codes, its Watch line and its sources) is no moment
+		if (i > heading && MOMENT.test(shown)) {
 			const add = document.createElement("button");
 			add.type = "button";
 			add.className = "small secondary plus";
@@ -293,7 +312,7 @@ async function send(withNote) {
 			reply = await post("/api/stories", { story, note, lineNotes: notes, share: $("share").checked, turnstile: token, choices });
 		} catch (e) {
 			// The service's own refusals already say the story is still here; a network failure doesn't
-			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message);
+			throw new Error(e.status === undefined ? `${e.message} Your story is still here.` : e.message + watchHint(e.status));
 		}
 		const link = new URL(`journal.html#${reply.ticket}`, location.href).href;
 		const pickupCode = typeof reply.pickupCode === "string" ? reply.pickupCode : null;
@@ -307,10 +326,14 @@ async function send(withNote) {
 		const dropped = Number.isInteger(reply.droppedLines) && reply.droppedLines > 0
 			? ` ${reply.droppedLines === 1 ? "1 line another mod wrote was" : `${reply.droppedLines} lines other mods wrote were`} left out of your story, with any note on ${reply.droppedLines === 1 ? "it" : "them"}.`
 			: "";
+		// Claude-generated draft, not yet Adam's: this sentence (#652) needs his review before it's published
+		const watched = reply.watched === true
+			? " If your server checks for journals and you opened this story in the game in the last 2 days, it tells you in game when this journal is ready."
+			: "";
 		$("sent-what").textContent = (reply.status === "note_review"
 			// Claude-generated draft, not yet Adam's: this sentence (#649) needs his review before it's published
 			? "An AI model reads your notes first, and a person reads any it isn't sure of, which can take a few days. Then your journal is usually ready within two hours."
-			: "Your journal is usually ready within two hours.") + dropped + droppedWords(Array.isArray(reply.droppedChoices) ? reply.droppedChoices : []);
+			: "Your journal is usually ready within two hours.") + dropped + droppedWords(Array.isArray(reply.droppedChoices) ? reply.droppedChoices : []) + watched;
 		$("have").hidden = true;
 		$("sent").hidden = false;
 		say("");
@@ -327,6 +350,18 @@ async function send(withNote) {
 		}
 		buttons.forEach((b) => b.disabled = false);
 	}
+}
+
+/**
+ * More for a refused story whose third line is a Watch line (aldumas/night-warden#652): the way to send it anyway, which a
+ * damaged Watch line, or a journal service that can't read one yet, needs. The 409 of a copy sent twice says it itself.
+ */
+function watchHint(status) {
+	if (status !== 400 || !WATCH_LINE.test(story.split("\n")[2] ?? "")) {
+		return "";
+	}
+	// Claude-generated draft, not yet Adam's: this sentence (#652) needs his review before it's published
+	return " If you remove the line that starts with \"Watch:\" and send the story again, it is sent without your server watching for its journal.";
 }
 
 $("send").addEventListener("click", () => send(true));
