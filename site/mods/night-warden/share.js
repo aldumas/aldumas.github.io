@@ -302,7 +302,8 @@ async function send(withNote) {
 			? ` ${reply.droppedLines === 1 ? "1 line another mod wrote was" : `${reply.droppedLines} lines other mods wrote were`} left out of your story, with any note on ${reply.droppedLines === 1 ? "it" : "them"}.`
 			: "";
 		$("sent-what").textContent = (reply.status === "note_review"
-			? "A person reads your notes first, which can take a few days. Then your journal is usually ready within two hours."
+			// Claude-generated draft, not yet Adam's: this sentence (#649) needs his review before it's published
+			? "An AI model reads your notes first, and a person reads any it isn't sure of, which can take a few days. Then your journal is usually ready within two hours."
 			: "Your journal is usually ready within two hours.") + dropped + droppedWords(Array.isArray(reply.droppedChoices) ? reply.droppedChoices : []);
 		$("have").hidden = true;
 		$("sent").hidden = false;

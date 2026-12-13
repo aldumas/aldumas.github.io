@@ -1,8 +1,12 @@
-// The queue page: the journal service's owner page. Its API needs the admin token, typed here and kept
-// only in this page's memory: never in storage, which every page of the site (and the share page's
-// Turnstile script) could read. Reloading signs out. Notes, stories and journals are players' text:
+// The queue page: the journal service's owner page. Its API needs the admin token, typed here and kept in
+// this page's memory, so reloading signs out. Only when the owner ticks "Remember on this device", which is
+// offered only in the Home Screen app, is it kept in storage: there it's in the app's own storage, apart from
+// Safari's, and the app's scope (queue.webmanifest) holds this page alone, not the share page or its Turnstile
+// script. It's the owner's own phone, so a tap on a notification can open straight to the story. "Forget this
+// device", signing out and a refused token clear it. Notes, stories, journals and the screen's reasons are
 // shown only as text (textContent), never as markup.
 import { call } from "./api.js";
+import { pushSubscription } from "./notify.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,6 +18,25 @@ if (window.top !== window.self) {
 }
 
 let token = "";
+const STORED = "nw-queue-token";
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// Storage can be refused (a private window), and then the token is simply not remembered
+function stored() {
+	try {
+		return localStorage.getItem(STORED) ?? "";
+	} catch {
+		return "";
+	}
+}
+function store(value) {
+	try {
+		if (value) localStorage.setItem(STORED, value);
+		else localStorage.removeItem(STORED);
+	} catch {
+		// Not remembered: the page still works for as long as it's open
+	}
+	$("forget").hidden = !stored();
+}
 function say(text, problem = false) {
 	$("status").textContent = text;
 	$("status").classList.toggle("problem", problem);
@@ -29,13 +52,14 @@ const time = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric
 const when = (ms) => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const dollars = (cents) => `$${(cents / 100).toFixed(2)}`;
 
-async function api(path, body) {
+async function api(path, body, method = "POST") {
 	const headers = { Authorization: `Bearer ${token}` };
 	try {
-		return await call(path, body === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+		return await call(path, body === undefined ? { headers } : { method, headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) });
 	} catch (e) {
 		if (e.status === 401) {
 			signedOut();
+			store("");
 			throw new Error("Signed out: enter the admin token.");
 		}
 		throw e;
@@ -63,9 +87,20 @@ const SETTINGS = {
 	queueCap: ["Queue limit", "Past this many waiting for review or a batch, new stories are turned away."],
 	submitsPerAddress: ["Stories a day from one address", "Stops one visitor flooding the queue."],
 	retentionDays: ["Days kept", "How long a finished story, note and journal are kept. Featured journals stay while featured."],
-	reviewStep: ["Read every journal first", "Every journal waits for you before its player sees it, not only those made with a note or with a spoiler term."],
+	screenNotes: ["Screen notes first", "A model reads each note first and lets through those that are fine; only the notes it isn't sure of wait for you. Off: every note waits for you."],
+	reviewStep: ["Read every journal first", "Every journal waits for you before its player sees it. Off: only a journal with a spoiler term waits; one made with a note doesn't."],
 	estimateCents: ["Cost of one journal, in cents", "What a journal (draft and check) is reckoned to cost before its real cost is known."],
 };
+
+// The screen's verdict on a note and its category, in words: shown as text, never as a colour alone
+const VERDICTS = {
+	clear: "Screen: let through",
+	left: "Screen: left for you",
+	off: "Screen: off when it came in",
+	owner: "Screen: you took it",
+	failed: "Screen: failed, left for you",
+};
+const CATEGORIES = { personal: "personal details", harm: "harmful", instructions: "instructions to the model", unsure: "unsure" };
 
 /** The group a story is listed in. */
 function groupOf(s) {
@@ -78,9 +113,17 @@ function groupOf(s) {
 function storyCard(s, group) {
 	const a = el("article");
 	const night = /^Night (\d+)/.exec(s.story ?? "")?.[1];
-	a.append(el("h3", `${night ? `Night ${night}` : "Story"} · ${s.ticket.slice(0, 6)}`));
+	// Focusable, so a notification's link to this story can move focus to it
+	a.append(el("h3", `${night ? `Night ${night}` : "Story"} · ${s.ticket.slice(0, 6)}`, { id: `story-${s.ticket}`, tabIndex: -1 }));
 	const tags = el("p");
 	tags.append(el("span", words(s.status), { className: "tag" }));
+	// A service from before the screen sends no screenVerdict at all: then nothing is shown
+	if (s.status === "note_review" && "screenVerdict" in s && s.screenVerdict === null) {
+		tags.append(el("span", "Being screened", { className: "tag quiet" }));
+	} else if (typeof s.screenVerdict === "string") {
+		tags.append(el("span", VERDICTS[s.screenVerdict] ?? `Screen: ${s.screenVerdict}`, { className: "tag quiet" }));
+		if (typeof s.screenCategory === "string") tags.append(el("span", CATEGORIES[s.screenCategory] ?? s.screenCategory, { className: "tag quiet" }));
+	}
 	if (s.return_to) tags.append(el("span", `from ${words(s.return_to)}`, { className: "tag quiet" }));
 	if (s.share_ok === 1) tags.append(el("span", s.featured_at === null ? "may be shown" : "featured", { className: "tag quiet" }));
 	a.append(tags);
@@ -110,6 +153,7 @@ function storyCard(s, group) {
 		if (s.choices.moment) list.append(el("dt", s.choices.moment.label), el("dd", s.choices.moment.at));
 		a.append(list);
 	}
+	if (typeof s.screenReason === "string" && s.screenReason) a.append(el("p", `The screen's reason: ${s.screenReason}`, { className: "note" }));
 	if (s.reason) a.append(el("p", `Reason given: ${s.reason}`, { className: "note" }));
 	if (s.journal) {
 		const open = group === "journal_review" || group === "to_feature";
@@ -239,15 +283,32 @@ async function load() {
 	}) : [el("p", "None yet.", { className: "note" })]));
 }
 
+/** Moves focus to the story the address names (#<ticket>), if it's listed; true if it is. */
+function showStory() {
+	const ticket = decodeURIComponent(location.hash.slice(1));
+	const heading = ticket ? document.getElementById(`story-${ticket}`) : null;
+	if (heading === null || $("panel").hidden) return false;
+	// A closed story is inside the closed section's details
+	const details = heading.closest("details");
+	if (details) details.open = true;
+	heading.focus();
+	return true;
+}
+
+async function signIn(remember) {
+	await load();
+	if (remember) store(token);
+	say("Signed in.");
+	// The form that had focus is gone
+	if (!showStory()) $("title").focus();
+}
+
 $("signin").addEventListener("submit", async (e) => {
 	e.preventDefault();
 	token = $("token").value.trim();
 	$("token").value = "";
 	try {
-		await load();
-		say("Signed in.");
-		// The form that had focus is gone
-		$("title").focus();
+		await signIn(standalone() && $("remember").checked);
 	} catch (err) {
 		say(err.message, true);
 	}
@@ -279,6 +340,111 @@ $("run").addEventListener("click", async () => {
 $("reload").addEventListener("click", () => load().then(() => say("Reloaded.")).catch((e) => say(e.message, true)));
 $("signout").addEventListener("click", () => {
 	signedOut();
+	store("");
 	say("Signed out.");
 	$("token").focus();
 });
+$("forget").addEventListener("click", () => {
+	store("");
+	say("Forgotten: this device no longer keeps the token. You stay signed in until you leave this page.");
+	$("notify").focus();
+});
+
+// A notification's link (queue.html#<ticket>): to the story once it's listed. The page reloads first, since
+// the story is likely newer than what it shows
+window.addEventListener("hashchange", () => {
+	if ($("panel").hidden || !location.hash || document.getElementById(location.hash.slice(1)) !== null) return;
+	load().then(() => {
+		if (showStory()) say("Reloaded.");
+	}).catch((e) => say(e.message, true));
+});
+if ("serviceWorker" in navigator) {
+	// A tap on a notification while this page is open (sw.js) brings it here rather than opening another
+	navigator.serviceWorker.addEventListener("message", (e) => {
+		const ticket = e.data?.type === "queue-story" ? e.data.ticket : null;
+		if (typeof ticket !== "string" || !/^[\w-]+$/.test(ticket)) return;
+		if (location.hash === `#${ticket}`) {
+			window.dispatchEvent(new HashChangeEvent("hashchange"));
+		} else {
+			location.hash = ticket;
+		}
+	});
+	navigator.serviceWorker.startMessages();
+}
+
+// Notifications on this device: the owner's, sent when something waits for him
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+if (iPhone && !standalone()) {
+	$("notify-help").textContent = "On an iPhone or iPad, notifications need this page on the Home Screen first: in Safari, choose Share, then Add to Home Screen, and open the queue from there.";
+	$("notify").hidden = true;
+	$("notify-stop").hidden = true;
+} else if (!canPush) {
+	$("notify-help").textContent = "This browser can't show notifications from this page.";
+	$("notify").hidden = true;
+	$("notify-stop").hidden = true;
+}
+
+$("notify").addEventListener("click", async () => {
+	$("notify").disabled = true;
+	try {
+		// Asked first, straight from the tap: Safari allows the question only then
+		if ((await Notification.requestPermission()) !== "granted") {
+			throw new Error("This device isn't allowing notifications from this page. You can allow them in its settings.");
+		}
+		let publicKey;
+		try {
+			publicKey = (await call("/api/push")).publicKey;
+		} catch {
+			publicKey = undefined;
+		}
+		if (typeof publicKey !== "string") {
+			throw new Error("Notifications aren't set up on the journal service.");
+		}
+		let subscription;
+		try {
+			subscription = await pushSubscription(publicKey);
+		} catch {
+			throw new Error("This device couldn't set up notifications.");
+		}
+		await pushCall({ subscription: subscription.toJSON() }, "POST");
+		say("Done: this device gets a notification when a note or a journal waits for you.");
+	} catch (e) {
+		say(e.message, true);
+	} finally {
+		$("notify").disabled = false;
+	}
+});
+$("notify-stop").addEventListener("click", async () => {
+	try {
+		const registration = await navigator.serviceWorker.getRegistration();
+		const subscription = await registration?.pushManager.getSubscription();
+		if (!subscription) {
+			say("This device wasn't set up for notifications.");
+			return;
+		}
+		// Only the service forgets it: the same subscription may carry a player notice this browser asked for
+		await pushCall({ endpoint: subscription.endpoint }, "DELETE");
+		say("Stopped: this device no longer gets notifications about the queue.");
+	} catch (e) {
+		say(e.message, true);
+	}
+});
+async function pushCall(body, method) {
+	try {
+		return await api("/api/admin/push", body, method);
+	} catch (e) {
+		throw e.status === 404 ? new Error("Notifications aren't set up on the journal service.") : e;
+	}
+}
+
+// The Home Screen app: offered to remember the token, and signed in at once when it does
+if (standalone()) {
+	$("remember-field").hidden = false;
+	$("token-note").textContent = "Unless you tick \"Remember on this device\", the token is kept only while the queue is open.";
+}
+$("forget").hidden = !stored();
+if (stored()) {
+	token = stored();
+	signIn(false).catch((e) => say(e.message, true));
+}

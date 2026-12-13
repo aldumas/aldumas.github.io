@@ -27,14 +27,15 @@ export function rememberStory(ticket, story) {
 /** One line on how a story's journal is getting on, from the ticket's view (src/view.ts). */
 export function stateWords(view) {
 	switch (view.state) {
+		// Claude-generated draft, not yet Adam's: the two lines below (#649) need his review before they're published
 		case "note_review":
-			return "A person reads every note before a journal is made.";
+			return "Your notes are being read before a journal is made: by an AI model first, and by a person if it isn't sure of them.";
 		case "waiting":
 			return view.paused ? "Journals are paused for now; your story keeps its place." : "Waiting: usually ready within two hours.";
 		case "saved_for_later":
 			return "We're saving your story for a journal soon. It keeps its place in line.";
 		case "journal_review":
-			return "Your journal is being checked.";
+			return "A person is reading your journal before you see it.";
 		case "done":
 			return "Your journal is ready.";
 		case "declined":

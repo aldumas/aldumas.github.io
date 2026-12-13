@@ -1,0 +1,14 @@
+{
+	"name": "Night Warden queue",
+	"short_name": "NW queue",
+	"description": "The Night Warden journal service's queue, for its owner.",
+	"start_url": "queue.html",
+	"scope": "./queue",
+	"display": "standalone",
+	"background_color": "#0d1b22",
+	"theme_color": "#0d1b22",
+	"icons": [
+		{ "src": "queue-icon-180.png", "sizes": "180x180", "type": "image/png" },
+		{ "src": "queue-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+	]
+}

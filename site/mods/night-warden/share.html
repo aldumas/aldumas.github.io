@@ -61,7 +61,8 @@
 				<label for="note">Anything you'd like to add about the night as a whole? (optional)</label>
 				<textarea id="note" maxlength="1000" class="short" aria-describedby="note-left note-help"></textarea>
 				<p id="note-left" class="note small left">1,000 characters left</p>
-				<p id="note-help" class="note small">Up to 1,000 characters, with no links. In this note and the notes on lines, leave out names, places and anything else personal. A person reads every note before a journal is made, which can take a few days. Without notes, your journal is usually ready within two hours.</p>
+				<!-- Claude-generated draft, not yet Adam's: the note's help below (#649) needs his review before it's published. -->
+				<p id="note-help" class="note small">Up to 1,000 characters, with no links. In this note and the notes on lines, leave out names, places and anything else personal. An AI model reads every note before a journal is made, and a person reads any note it isn't sure of, which can take a few days. Otherwise your journal is usually ready within two hours.</p>
 
 				<fieldset id="choices" class="choices" hidden aria-describedby="choices-help">
 					<legend>About you and the night (optional)</legend>
@@ -73,8 +74,9 @@
 					<summary>Before you send</summary>
 					<ul>
 						<li><strong>What's kept:</strong> your story, your notes if you write any, the choices you pick, and the journal made from them.</li>
-						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story, your choices and, if a person approves them, your notes.</li>
-						<li><strong>Who reads it:</strong> a person reads every note before anything else happens, and reads a journal made with notes before you see it.</li>
+						<!-- Claude-generated draft, not yet Adam's: these two items (#649) need his review before they're published. -->
+						<li><strong>Who writes the journal:</strong> an AI model (Claude, made by Anthropic), from your story, your choices and, once they're let through, your notes.</li>
+						<li><strong>Who reads it:</strong> the same AI model reads your notes first, before any person, and lets through those that are fine. A person reads any note it isn't sure of before anything else happens. A person may also read your journal before you see it.</li>
 						<li><strong>Who can see it:</strong> anyone with your story's link can see your story, your notes, your choices and your journal. Keep the link to yourself unless you want to share them.</li>
 						<li><strong>The encounters page, only if you tick the box below:</strong> we may show your journal on the <a href="encounters.html">encounters page</a> for anyone to read. Only the journal is shown, never your story or notes. We pick which journals to show, so yours may not appear. You can change your mind on your story's page at any time, and a journal you take off leaves the page at once.</li>
 						<li><strong>For how long:</strong> your story, notes, choices and journal are deleted <span id="retention">90</span> days after the journal is made, or after we decide not to make one. A journal on the encounters page is kept while it's there, but your story and notes are still deleted when those days are up. Once a journal is taken off, it's kept <span id="retention-again">90</span> more days, then deleted.</li>

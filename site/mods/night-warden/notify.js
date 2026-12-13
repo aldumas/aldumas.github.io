@@ -58,22 +58,31 @@ async function subscribe(ticket, publicKey) {
 	}
 	let subscription;
 	try {
-		// Beside the pages, so it serves only Night Warden's pages and none of the rest of the site
-		const registration = await navigator.serviceWorker.register("sw.js");
-		await navigator.serviceWorker.ready;
-		const key = fromBase64Url(publicKey);
-		subscription = await registration.pushManager.getSubscription();
-		// One made with another key (the server's key pair was changed) would be refused by the push service
-		if (subscription !== null && !sameBytes(subscription.options.applicationServerKey, key)) {
-			await subscription.unsubscribe();
-			subscription = null;
-		}
-		subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+		subscription = await pushSubscription(publicKey);
 	} catch {
 		throw new Error("This browser couldn't set up notifications. Check back on this page instead.");
 	}
 	await post(`/api/stories/${encodeURIComponent(ticket)}/notice`, { subscription: subscription.toJSON() });
 	return "Done: this browser shows a notification when your story is finished.";
+}
+
+/**
+ * This browser's push subscription for the journal service's key {@code publicKey}, made if it has none.
+ * The player's notices and the owner's share it (the queue page), so neither ever unsubscribes it but to
+ * replace one made with an old key.
+ */
+export async function pushSubscription(publicKey) {
+	// Beside the pages, so it serves only Night Warden's pages and none of the rest of the site
+	const registration = await navigator.serviceWorker.register("sw.js");
+	await navigator.serviceWorker.ready;
+	const key = fromBase64Url(publicKey);
+	let subscription = await registration.pushManager.getSubscription();
+	// One made with another key (the server's key pair was changed) would be refused by the push service
+	if (subscription !== null && !sameBytes(subscription.options.applicationServerKey, key)) {
+		await subscription.unsubscribe();
+		subscription = null;
+	}
+	return subscription ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
 }
 
 function sameBytes(buffer, bytes) {
