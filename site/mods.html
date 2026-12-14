@@ -16,6 +16,7 @@
 			<nav aria-label="Main">
 			<a href="index.html">Home</a>
 			<a href="mods.html" aria-current="page">Mods</a>
+			<a href="mods/night-warden/encounters.html">Journals</a>
 			<a href="support.html">Support</a>
 			<a href="contact.html">Contact</a>
 			</nav>
@@ -38,7 +39,6 @@
 					<li>At dawn it digs back down. Players who kill it earn an advancement and a pair of <strong>Quiet Feet</strong>, boots that sculk and Wardens can't hear.</li>
 					<li>Fully configurable: how often Warden nights come, cooldowns, spawn distances, messages and more.</li>
 				</ul>
-				<p><a href="mods/night-warden/encounters.html">Read journals of players' Night Warden nights</a> · <a href="mods/night-warden/share.html">Make a journal from your own night</a></p>
 				<dl class="facts">
 					<dt>Platform</dt><dd>Minecraft: Java Edition, Fabric: servers, singleplayer and LAN worlds</dd>
 					<dt>Versions</dt><dd>1.21.11, 26.1.2, 26.2 and 26.3</dd>
@@ -46,6 +46,32 @@
 					<dt>Price</dt><dd>Free</dd>
 					<dt>Status</dt><dd>In development and testing; not yet released</dd>
 				</dl>
+
+				<!-- Claude-generated draft, not yet Adam's: this section's words need his review before they're published -->
+				<h3 id="journal" class="part">After the night: your story as a journal</h3>
+				<p>The game keeps the story of each Warden night, written in plain lines that name nobody. You can have a journal written from yours, as if by someone who lived through it.</p>
+				<ol class="steps">
+					<li>In the game, run <code>/nightwarden me story</code> and copy your story.</li>
+					<li>Send it on the <a href="mods/night-warden/share.html">share page</a>.</li>
+					<li>You're told when the journal is ready: in the game, or by a notification from your browser if you ask for one.</li>
+					<li>Read it as a book on its own page, download it as an EPUB file for an e-reader, or get it in the game as a written book with <code>/nightwarden me journal &lt;code&gt;</code>. The code is on the journal's page.</li>
+					<li>Choose whether it's shown on the <a href="mods/night-warden/encounters.html">encounters page</a>. It's your choice, and you can change it.</li>
+				</ol>
+				<p>A server's admin can turn the stories or the journals off.</p>
+				<p><a href="mods/night-warden/encounters.html">Read journals of players' Night Warden nights</a> · <a href="mods/night-warden/share.html">Make a journal from your own night</a></p>
+
+				<!-- Claude-generated draft, not yet Adam's: this section's words need his review before they're published -->
+				<h3 id="accessibility" class="part">Accessibility</h3>
+				<p>Players join with an unmodded game, so the mod can only use what Minecraft already has. Within that:</p>
+				<ul>
+					<li>Every sound it plays in the world has a caption in Minecraft's Closed Captions. The one sound without a caption is a short jingle when a Warden is killed, which chat reports too.</li>
+					<li>The clicks and heartbeats of its omens also show as particles, so a player who can't hear them can see them.</li>
+					<li>Each omen and cue can be described in a line of chat. A player turns that on for themselves with <code>/nightwarden me verbose on</code>.</li>
+					<li>A player can turn off the Darkness effect of Night Wardens for themselves with <code>/nightwarden me wardendarkness off</code>.</li>
+					<li>Every message is a line of chat, so Minecraft's narrator reads it. <code>/nightwarden me</code> answers in chat too.</li>
+					<li>Nothing depends on colour alone.</li>
+				</ul>
+				<p>A server's admin chooses which of these settings players can change for themselves. By default they can change both.</p>
 			</div>
 		</div>
 	</main>
