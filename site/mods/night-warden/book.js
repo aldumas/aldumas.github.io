@@ -131,6 +131,11 @@ export function runs(paragraph) {
 	return out;
 }
 
+/** Whether a paragraph is all italic: a journal's opening line, framing the book, which its title page centres. */
+export function isFrame(paragraph) {
+	return runs(paragraph).every((run) => run.italic);
+}
+
 /** A paragraph as a <p> of text nodes: the journal is player-made, so it never becomes markup. */
 function paragraphElement(paragraph) {
 	const p = document.createElement("p");
@@ -177,7 +182,13 @@ export function drawBook(container, book, level) {
 			ornament.className = "ornament";
 			page.append(title, ornament);
 		}
-		page.append(...paragraphs.map(paragraphElement));
+		page.append(...paragraphs.map((paragraph, j) => {
+			const p = paragraphElement(paragraph);
+			if (i === 0 && j === 0 && isFrame(paragraph)) {
+				p.className = "frame";
+			}
+			return p;
+		}));
 		return page;
 	}));
 }

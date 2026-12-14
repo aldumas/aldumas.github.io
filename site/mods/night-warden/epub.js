@@ -2,7 +2,7 @@
 // document of its own, so an e-reader turns the page where the game does, in the font and paper the reader
 // chose. Monocraft goes in the file when it's the font (its licence, the SIL OFL, allows embedding); Inter
 // isn't embedded, so the e-reader's own book font stands in for it.
-import { runs } from "./book.js";
+import { isFrame, runs } from "./book.js";
 
 const FONT_FILES = [
 	{ file: "monocraft-400.woff2", weight: 400, style: "normal" },
@@ -16,8 +16,8 @@ const PAPER = {
 
 const escapeXml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-function paragraphXhtml(paragraph) {
-	return `<p>${runs(paragraph).map((run) => {
+function paragraphXhtml(paragraph, frame = false) {
+	return `<p${frame ? ' class="frame"' : ""}>${runs(paragraph).map((run) => {
 		const text = escapeXml(run.text);
 		const bold = run.bold ? `<strong>${text}</strong>` : text;
 		return run.italic ? `<em>${bold}</em>` : bold;
@@ -48,7 +48,7 @@ p { margin: 0 0 1em; text-indent: 0; text-align: left; }
 strong { font-weight: 700; }
 h1 { font-size: 1.5em; line-height: 1.3; text-align: center; margin: 3em 0 0.6em; font-weight: 700; }
 hr.ornament { width: 4em; margin: 0 auto 1.6em; border: 0; border-top: 0.25em double ${colours.rule}; }
-.title-page p { text-align: center; }
+p.frame { text-align: center; }
 `;
 }
 
@@ -130,8 +130,8 @@ export async function epub(book, look) {
 	];
 	book.pages.forEach((paragraphs, i) => {
 		const body = i === 0
-			? `<section class="title-page"><h1>${escapeXml(book.title)}</h1><hr class="ornament"/>\n${paragraphs.map(paragraphXhtml).join("\n")}</section>`
-			: paragraphs.map(paragraphXhtml).join("\n");
+			? `<section class="title-page"><h1>${escapeXml(book.title)}</h1><hr class="ornament"/>\n${paragraphs.map((p, j) => paragraphXhtml(p, j === 0 && isFrame(p))).join("\n")}</section>`
+			: paragraphs.map((p) => paragraphXhtml(p)).join("\n");
 		files.push([`OEBPS/page-${i + 1}.xhtml`, encode(xhtml(book.title, body))]);
 	});
 	if (withFonts) {
