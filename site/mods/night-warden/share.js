@@ -392,7 +392,7 @@ function pickedNight() {
 	return night !== null && /^\d{1,9}$/.test(night) ? night : null;
 }
 
-function listMine(night) {
+function listMine(night = null) {
 	const mine = myStories();
 	$("mine").hidden = mine.length === 0 && night === null;
 	const list = $("mine-list");
