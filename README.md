@@ -16,7 +16,7 @@ call the service's API at `api.misterinevitable.com`, a Cloudflare Worker in the
 `aldumas/night-warden-journals`, which holds every key (`api.js` has its
 address). A journal is shown as the game's written book (`book.js`): cut into
 pages at its entries as the mod cuts it, in Monocraft or Inter on cream or
-dark paper, and downloadable as an EPUB file made in the browser (`epub.js`). To preview them with a local run of the Worker, start it there with
+dark paper, and downloadable as an EPUB file made in the browser (`epub.js`). The home page shows one page of the first encounter the same way (`site/home.js`), and nothing when there is none. To preview them with a local run of the Worker, start it there with
 `npm run dev`, then serve this repo as below.
 
 ## Previewing a branch
