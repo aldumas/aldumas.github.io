@@ -382,11 +382,23 @@ $("other").addEventListener("click", () => {
 	$("paste").focus();
 });
 
-function listMine() {
+/**
+ * The night the game's line names (aldumas/night-warden#658): its journal won't be made, or its server stopped checking,
+ * and the line opens this page with `?stories=<the night's number>`. In the query, never the fragment, which is a
+ * story's old link; and only the number, never a ticket, which the game server must not learn. Null without one.
+ */
+function pickedNight() {
+	const night = new URLSearchParams(location.search).get("stories");
+	return night !== null && /^\d{1,9}$/.test(night) ? night : null;
+}
+
+function listMine(night) {
 	const mine = myStories();
-	$("mine").hidden = mine.length === 0;
+	$("mine").hidden = mine.length === 0 && night === null;
 	const list = $("mine-list");
 	list.replaceChildren();
+	list.hidden = mine.length === 0;
+	const picked = [];
 	for (const entry of mine) {
 		const item = document.createElement("li");
 		const a = document.createElement("a");
@@ -395,13 +407,41 @@ function listMine() {
 		const state = document.createElement("span");
 		state.className = "note";
 		item.append(a, " ", state);
+		if (night !== null && entry.label.startsWith(`Night ${night},`)) {
+			// Marked in words and a border, not by colour alone
+			item.classList.add("picked");
+			const mark = document.createElement("strong");
+			// Claude-generated draft, not yet Adam's: this label (aldumas/night-warden#658) needs his review before it's published
+			mark.textContent = "From the game: ";
+			item.prepend(mark);
+			picked.push(item);
+		}
 		list.append(item);
 		call(`/api/stories/${entry.ticket}`).then((v) => {
 			state.textContent = "· " + stateWords(v);
 		}).catch(() => {});
 	}
+	if (night !== null) {
+		showPicked(night, mine.length, picked.length);
+	}
 }
-listMine();
+
+/** Says what the game's link found, and takes the reader to "Your stories". */
+function showPicked(night, stories, found) {
+	const said = $("mine-night");
+	// Claude-generated draft, not yet Adam's: the three texts below (aldumas/night-warden#658) need his review before they're published
+	if (stories === 0) {
+		said.textContent = `This browser hasn't sent any stories. To find the story of night ${night}, open the link from the game on the device and browser you sent it from.`;
+	} else if (found === 0) {
+		said.textContent = `None of the stories sent from this browser is from night ${night}. Open the link from the game on the device and browser you sent it from.`;
+	} else {
+		said.textContent = `The story of night ${night} is marked "From the game" below. Its link shows what became of its journal.`;
+	}
+	said.hidden = false;
+	$("mine-heading").focus();
+}
+
+listMine(pickedNight());
 
 // The bot check (Turnstile), shown only when the service has a site key; its token goes with the story
 let siteKey = null;

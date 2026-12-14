@@ -231,3 +231,6 @@ td.num, th.num { text-align: right; }
 .pickup-command { user-select: all; }
 /* The story's link after sending is one long word: it wraps rather than widen a narrow screen */
 #sent-link { overflow-wrap: anywhere; }
+
+/* "Your stories" at the night the game's link names (aldumas/night-warden#658): a border and words, not colour alone */
+#mine-list li.picked { border-left: 4px solid var(--accent); padding-left: 8px; }
