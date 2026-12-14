@@ -14,12 +14,13 @@ const PAPER = {
 	night: { paper: "#1d2130", ink: "#ece6d6", rule: "#c9b88f" },
 };
 
-const escape = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const escapeXml = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 function paragraphXhtml(paragraph) {
 	return `<p>${runs(paragraph).map((run) => {
-		const text = escape(run.text);
-		return run.bold ? `<strong>${text}</strong>` : run.italic ? `<em>${text}</em>` : text;
+		const text = escapeXml(run.text);
+		const bold = run.bold ? `<strong>${text}</strong>` : text;
+		return run.italic ? `<em>${bold}</em>` : bold;
 	}).join("")}</p>`;
 }
 
@@ -27,7 +28,7 @@ function xhtml(title, body) {
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="en" lang="en">
-<head><meta charset="UTF-8"/><title>${escape(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
+<head><meta charset="UTF-8"/><title>${escapeXml(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
 <body>
 ${body}
 </body>
@@ -65,7 +66,7 @@ function packageDocument(book, pageCount, withFonts) {
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id" xml:lang="en">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 <dc:identifier id="book-id">${id}</dc:identifier>
-<dc:title>${escape(book.title)}</dc:title>
+<dc:title>${escapeXml(book.title)}</dc:title>
 <dc:language>en</dc:language>
 <dc:publisher>Night Warden</dc:publisher>
 <meta property="dcterms:modified">${modified}</meta>
@@ -74,8 +75,7 @@ function packageDocument(book, pageCount, withFonts) {
 <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="style" href="style.css" media-type="text/css"/>
 ${pages.map((p) => `<item id="${p}" href="${p}.xhtml" media-type="application/xhtml+xml"/>`).join("\n")}
-${withFonts ? FONT_FILES.map((f, i) => `<item id="font-${i + 1}" href="fonts/${f.file}" media-type="font/woff2"/>`).join("\n") : ""}
-</manifest>
+${withFonts ? FONT_FILES.map((f, i) => `<item id="font-${i + 1}" href="fonts/${f.file}" media-type="font/woff2"/>\n`).join("") : ""}</manifest>
 <spine>
 ${pages.map((p) => `<itemref idref="${p}"/>`).join("\n")}
 </spine>
@@ -84,13 +84,14 @@ ${pages.map((p) => `<itemref idref="${p}"/>`).join("\n")}
 }
 
 function navDocument(book) {
-	const items = [`<li><a href="page-1.xhtml">${escape(book.title)}</a></li>`];
+	const items = [`<li><a href="page-1.xhtml">${escapeXml(book.title)}</a></li>`];
 	book.pages.forEach((paragraphs, i) => {
 		const name = i > 0 && paragraphs.length > 0 ? entryName(paragraphs[0]) : null;
 		if (name) {
-			items.push(`<li><a href="page-${i + 1}.xhtml">${escape(name)}</a></li>`);
+			items.push(`<li><a href="page-${i + 1}.xhtml">${escapeXml(name)}</a></li>`);
 		}
 	});
+	// Claude-generated draft, not yet Adam's: "Contents" needs his review before it's published
 	return xhtml(book.title, `<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>\n${items.join("\n")}\n</ol></nav>`);
 }
 
@@ -99,6 +100,22 @@ const CONTAINER = `<?xml version="1.0" encoding="UTF-8"?>
 <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
 </container>
 `;
+
+/** A font file of the site's, for the EPUB; offline or refused, a plain reason the visitor can act on. */
+async function font(file) {
+	// Claude-generated draft, not yet Adam's: this message needs his review before it's published
+	const failed = "The book's font couldn't be loaded. Check your connection and try again, or choose Inter.";
+	let reply;
+	try {
+		reply = await fetch(new URL(`../../fonts/${file}`, import.meta.url));
+	} catch {
+		throw new Error(failed);
+	}
+	if (!reply.ok) {
+		throw new Error(failed);
+	}
+	return new Uint8Array(await reply.arrayBuffer());
+}
 
 /** The book as an EPUB file, in `look` ({ font, paper }). */
 export async function epub(book, look) {
@@ -113,17 +130,13 @@ export async function epub(book, look) {
 	];
 	book.pages.forEach((paragraphs, i) => {
 		const body = i === 0
-			? `<section class="title-page"><h1>${escape(book.title)}</h1><hr class="ornament"/>\n${paragraphs.map(paragraphXhtml).join("\n")}</section>`
+			? `<section class="title-page"><h1>${escapeXml(book.title)}</h1><hr class="ornament"/>\n${paragraphs.map(paragraphXhtml).join("\n")}</section>`
 			: paragraphs.map(paragraphXhtml).join("\n");
 		files.push([`OEBPS/page-${i + 1}.xhtml`, encode(xhtml(book.title, body))]);
 	});
 	if (withFonts) {
 		for (const f of FONT_FILES) {
-			const reply = await fetch(new URL(`../../fonts/${f.file}`, import.meta.url));
-			if (!reply.ok) {
-				throw new Error("The book's font couldn't be loaded. Try again, or choose Inter.");
-			}
-			files.push([`OEBPS/fonts/${f.file}`, new Uint8Array(await reply.arrayBuffer())]);
+			files.push([`OEBPS/fonts/${f.file}`, await font(f.file)]);
 		}
 	}
 	return new Blob([zip(files)], { type: "application/epub+zip" });

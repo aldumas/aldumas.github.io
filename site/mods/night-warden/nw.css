@@ -211,7 +211,7 @@ select {
 
 :root {
 	--book-face: "Monocraft", ui-monospace, monospace;
-	--book-size: 16px;
+	--book-size: 1rem;
 	--book-leading: 1.75;
 	--book-paper: #f7efd9;
 	--book-ink: #1a1206;
@@ -222,7 +222,7 @@ select {
 }
 :root[data-book-font="inter"] {
 	--book-face: "Inter", system-ui, sans-serif;
-	--book-size: 17px;
+	--book-size: 1.0625rem;
 	--book-leading: 1.65;
 }
 :root[data-book-paper="night"] {

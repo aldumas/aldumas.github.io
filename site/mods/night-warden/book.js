@@ -20,13 +20,16 @@ const BULLET = /^[ \t]*[-*+][ \t]+(.*)$/;
 const NUMBERED = /^[ \t]*(\d+)[.)][ \t]+(.*)$/;
 const BREAK = "---";
 
-/** Text without § codes or control characters but line breaks and tabs, as JournalBook's withoutCodes. */
+/**
+ * Text without § codes (a trailing § too) or control characters but line breaks and tabs, as JournalBook's
+ * withoutCodes, and without U+FFFE and U+FFFF, which XML refuses, so an EPUB page always parses.
+ */
 function withoutCodes(text) {
-	return text.replace(/§./gsu, "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "");
+	return text.replace(/§.?/gsu, "").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\ufffe\uffff]/g, "");
 }
 
-/** Text with its bold and italic marks taken out. */
-const unmarked = (text) => text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1");
+/** Text with every bold and italic mark taken out, as JournalBook's unmarked. */
+const unmarked = (text) => text.replaceAll("*", "");
 
 /** The body as BookPages takes it: a later heading is an entry, a scene break turns the page, a list item is a paragraph. */
 function prepared(text) {
@@ -59,7 +62,7 @@ export function bookOf(markdown, defaultTitle = DEFAULT_TITLE) {
 	let title = defaultTitle;
 	const heading = HEADING.exec(text);
 	if (heading) {
-		const cleaned = unmarked(heading[1]).trim();
+		const cleaned = unmarked(heading[1]).replace(/[ \t]+/g, " ").trim();
 		title = cleaned === "" ? defaultTitle : cleaned;
 		text = text.slice(heading[0].length);
 	}
@@ -81,7 +84,7 @@ export function bookOf(markdown, defaultTitle = DEFAULT_TITLE) {
 			continue;
 		}
 		const page = pages.at(-1);
-		const entry = paragraph.startsWith("**");
+		const entry = runs(paragraph)[0].bold;
 		// The title page takes the opening lines; an entry, or a page that's full, starts the next
 		if ((entry || length + paragraph.length > PAGE_CHARS) && (page.length > 0 || pages.length === 1)) {
 			turn();
@@ -92,20 +95,38 @@ export function bookOf(markdown, defaultTitle = DEFAULT_TITLE) {
 	return { title, pages: pages.filter((page, i) => i === 0 || page.length > 0) };
 }
 
-/** A paragraph's runs of text, each bold, italic or neither; a mark that never closes stays as written. */
+/**
+ * A paragraph's runs of text, each bold, italic, both or neither, read as BookPages' inline reads them: ** turns
+ * bold on or off and * italic. A paragraph with a mark left open is shown plain with every * taken out, as the
+ * game shows it (JournalBook's plainPages).
+ */
 export function runs(paragraph) {
 	const out = [];
-	const mark = /\*\*(.+?)\*\*|\*([^*]+?)\*/g;
-	let at = 0;
-	for (const m of paragraph.matchAll(mark)) {
-		if (m.index > at) {
-			out.push({ text: paragraph.slice(at, m.index), bold: false, italic: false });
+	let bold = false;
+	let italic = false;
+	let text = "";
+	const end = () => {
+		if (text !== "") {
+			out.push({ text, bold, italic });
+			text = "";
 		}
-		out.push(m[1] !== undefined ? { text: m[1], bold: true, italic: false } : { text: m[2], bold: false, italic: true });
-		at = m.index + m[0].length;
+	};
+	for (let i = 0; i < paragraph.length; i++) {
+		if (paragraph[i] !== "*") {
+			text += paragraph[i];
+			continue;
+		}
+		end();
+		if (paragraph[i + 1] === "*") {
+			bold = !bold;
+			i++;
+		} else {
+			italic = !italic;
+		}
 	}
-	if (at < paragraph.length) {
-		out.push({ text: paragraph.slice(at), bold: false, italic: false });
+	end();
+	if (bold || italic || out.length === 0) {
+		return [{ text: unmarked(paragraph), bold: false, italic: false }];
 	}
 	return out;
 }
@@ -117,9 +138,14 @@ function paragraphElement(paragraph) {
 		if (!run.bold && !run.italic) {
 			return run.text;
 		}
-		const el = document.createElement(run.bold ? "strong" : "em");
-		el.textContent = run.text;
-		return el;
+		const inner = document.createElement(run.bold ? "strong" : "em");
+		inner.textContent = run.text;
+		if (run.bold && run.italic) {
+			const outer = document.createElement("em");
+			outer.append(inner);
+			return outer;
+		}
+		return inner;
 	}));
 	return p;
 }
@@ -129,14 +155,20 @@ function paragraphElement(paragraph) {
  * under the heading of the section it's in.
  */
 export function drawBook(container, book, level) {
-	const count = book.pages.length;
+	// A title page with nothing but the title isn't one of the game's pages (its book has no title page), so it
+	// goes unnumbered, and the numbers match the game's
+	const coverOnly = book.pages[0].length === 0;
+	const count = book.pages.length - (coverOnly ? 1 : 0);
 	container.replaceChildren(...book.pages.map((paragraphs, i) => {
 		const page = document.createElement("div");
 		page.className = i === 0 ? "book-page title-page" : "book-page";
-		const number = document.createElement("p");
-		number.className = "page-number";
-		number.textContent = `Page ${i + 1} of ${count}`;
-		page.append(number);
+		if (!(i === 0 && coverOnly)) {
+			const number = document.createElement("p");
+			number.className = "page-number";
+			// Claude-generated draft, not yet Adam's: the page number's words need his review before they're published
+			number.textContent = `Page ${i + (coverOnly ? 0 : 1)} of ${count}`;
+			page.append(number);
+		}
 		if (i === 0) {
 			const title = document.createElement(`h${level}`);
 			title.className = "book-title";
@@ -192,7 +224,7 @@ export function bindLook(form) {
 
 /** The file name for a book: its title in lower-case words joined by dashes. */
 export function fileName(title) {
-	const words = title.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").match(/[a-z0-9]+/g);
+	const words = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g);
 	return `${words ? words.join("-").slice(0, 60).replace(/-$/, "") : "journal"}.epub`;
 }
 

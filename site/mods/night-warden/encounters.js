@@ -9,6 +9,7 @@ const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric",
 function card(encounter, i) {
 	const section = document.createElement("section");
 	section.className = "card encounter";
+	// Claude-generated draft, not yet Adam's: the download button's and its status line's words need his review before they're published
 	const heading = document.createElement("h2");
 	heading.id = `journal-${i + 1}`;
 	heading.textContent = encounter.night === null ? "A night" : `Night ${encounter.night}`;
@@ -27,6 +28,8 @@ function card(encounter, i) {
 	button.type = "button";
 	button.className = "secondary";
 	button.textContent = "Download as EPUB";
+	// Each card's button has the same words, so it names its night too, for a screen reader's list of buttons
+	button.setAttribute("aria-describedby", heading.id);
 	const status = document.createElement("p");
 	status.className = "status";
 	status.setAttribute("role", "status");
@@ -37,7 +40,6 @@ function card(encounter, i) {
 		status.classList.remove("problem");
 		try {
 			await downloadEpub(book);
-			// Claude-generated draft, not yet Adam's: this line needs his review before it's published
 			status.textContent = "Your browser is saving the EPUB file.";
 		} catch (e) {
 			status.textContent = e.message;
