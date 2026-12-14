@@ -182,6 +182,94 @@ select {
 	padding: 18px 22px;
 }
 
+/*
+  A journal as the game's written book (book.js): pages one after another, each with its number in the
+  corner, a dark rim and a lighter ring inside it, the spine shaded down the left and the corners cut in
+  pixel steps. The reader picks the font (Monocraft, drawn after the game's, or Inter) and the paper (the
+  book's cream, or a dark page), kept in their browser. Monocraft for running text is an exception to
+  docs/accessibility.md, permitted for the journal only, with Inter always a choice away.
+*/
+@font-face {
+	font-family: "Monocraft";
+	src: url("../../fonts/monocraft-400.woff2") format("woff2");
+	font-weight: 400;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Monocraft";
+	src: url("../../fonts/monocraft-400-italic.woff2") format("woff2");
+	font-weight: 400;
+	font-style: italic;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Monocraft";
+	src: url("../../fonts/monocraft-700.woff2") format("woff2");
+	font-weight: 700;
+	font-display: swap;
+}
+
+:root {
+	--book-face: "Monocraft", ui-monospace, monospace;
+	--book-size: 1rem;
+	--book-leading: 1.75;
+	--book-paper: #f7efd9;
+	--book-ink: #1a1206;
+	--book-number: #5c4426;
+	--book-rim: #c9a771;
+	--book-edge: #5b3d1f;
+	--book-spine: #a07c48;
+}
+:root[data-book-font="inter"] {
+	--book-face: "Inter", system-ui, sans-serif;
+	--book-size: 1.0625rem;
+	--book-leading: 1.65;
+}
+:root[data-book-paper="night"] {
+	--book-paper: #1d2130;
+	--book-ink: #ece6d6;
+	--book-number: #c9b88f;
+	--book-rim: #3a3324;
+	--book-edge: #000;
+	--book-spine: #5b4a2c;
+}
+
+.book-look { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; margin: 0 0 22px; }
+.book-look fieldset { border: 0; margin: 0; padding: 0; }
+.book-look legend { padding: 0; margin: 0 0 6px; font-weight: 600; color: var(--text); }
+.look-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.look-options label { display: flex; gap: 8px; align-items: center; min-height: 44px; padding: 6px 14px 6px 10px; background: var(--panel-light); border: 2px solid var(--field-edge); color: var(--text); cursor: pointer; }
+.look-options input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.look-options label:has(input:checked) { border-color: var(--accent); }
+
+.book { display: grid; gap: 28px; justify-items: center; margin: 0 0 22px; }
+.book-page {
+	position: relative;
+	width: 100%;
+	max-width: 32rem;
+	min-height: 24rem;
+	background: var(--book-paper);
+	color: var(--book-ink);
+	font-family: var(--book-face);
+	font-size: var(--book-size);
+	line-height: var(--book-leading);
+	overflow-wrap: anywhere;
+	padding: 18px 30px 30px 46px;
+	box-shadow: inset 0 0 0 4px var(--book-edge), inset 0 0 0 8px var(--book-rim), inset 18px 0 0 var(--book-rim), inset 22px 0 0 var(--book-spine);
+	clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+}
+.book-page p { margin: 0 0 1em; }
+.book-page p:last-child { margin-bottom: 0; }
+.book-page .page-number { text-align: right; font-size: 0.85em; color: var(--book-number); margin: 0 0 1em; }
+.book-page.title-page { text-align: center; }
+.book-page.title-page p:not(.page-number) { margin-inline: auto; }
+.book-page .book-title { font: 700 1.35em/1.3 var(--book-face); color: var(--book-ink); text-shadow: none; letter-spacing: normal; text-transform: none; margin: 2.4em 0 0.6em; }
+/* Two short rules round a dot, in pixel steps: decoration only */
+.book-page .ornament { width: 72px; height: 4px; margin: 0 auto 1.6em; background: linear-gradient(90deg, var(--book-spine) 0 26px, transparent 26px 32px, var(--book-spine) 32px 40px, transparent 40px 46px, var(--book-spine) 46px); }
+@media (max-width: 480px) {
+	.book-page { padding: 16px 16px 24px 34px; min-height: 0; }
+}
+
 .status { min-height: 1.65em; }
 .problem { color: var(--warn); }
 .ok { color: var(--good); }

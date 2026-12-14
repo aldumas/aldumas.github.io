@@ -6,6 +6,7 @@ import { pickupCodeOf, setPickupCode, stateWords } from "./stories.js";
 import { showPickup } from "./pickup.js";
 import { offerNotice } from "./notify.js";
 import { untagged, untaggedStory } from "./story-link.js";
+import { bindLook, bookOf, downloadEpub, drawBook } from "./book.js";
 
 const $ = (id) => document.getElementById(id);
 const ticket = location.hash.slice(1);
@@ -16,6 +17,9 @@ let offered = false;
 let noticeAllowed = false;
 let shareOk = false;
 let poll = null;
+/** The journal last drawn, so a reload that brings the same one leaves the pages (and a screen reader's place) alone. */
+let drawn = null;
+let book = null;
 
 /** Sets an element's text only when it changed, so a screen reader's place in it isn't lost on a reload. */
 function put(id, text) {
@@ -64,7 +68,12 @@ function show(view) {
 	}
 	put("detail", detail.join(" "));
 	$("journal-card").hidden = typeof view.journal !== "string";
-	put("journal", view.journal ?? "");
+	if (typeof view.journal === "string" && view.journal !== drawn) {
+		drawn = view.journal;
+		book = bookOf(view.journal);
+		// The book's title sits under the card's heading
+		drawBook($("journal"), book, 3);
+	}
 	$("note-card").hidden = !noted;
 	put("note", view.note ?? "");
 	$("note").hidden = !view.note;
@@ -157,6 +166,28 @@ $("share-toggle").addEventListener("click", async () => {
 	} catch (e) {
 		$("share-status").textContent = e.message;
 		$("share-status").classList.add("problem");
+	} finally {
+		button.disabled = false;
+	}
+});
+
+bindLook($("book-look"));
+
+$("epub").addEventListener("click", async () => {
+	const button = $("epub");
+	if (book === null) {
+		return;
+	}
+	button.disabled = true;
+	$("epub-status").textContent = "";
+	$("epub-status").classList.remove("problem");
+	try {
+		await downloadEpub(book);
+		// Claude-generated draft, not yet Adam's: this line needs his review before it's published
+		$("epub-status").textContent = "Your browser is saving the EPUB file.";
+	} catch (e) {
+		$("epub-status").textContent = e.message;
+		$("epub-status").classList.add("problem");
 	} finally {
 		button.disabled = false;
 	}

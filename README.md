@@ -14,7 +14,9 @@ It's plain static HTML in `site/`, with no build step. Pushing changes under
 `queue.html` (the owner's page, behind the admin token). They're static: they
 call the service's API at `api.misterinevitable.com`, a Cloudflare Worker in the private repo
 `aldumas/night-warden-journals`, which holds every key (`api.js` has its
-address). To preview them with a local run of the Worker, start it there with
+address). A journal is shown as the game's written book (`book.js`): cut into
+pages at its entries as the mod cuts it, in Monocraft or Inter on cream or
+dark paper, and downloadable as an EPUB file made in the browser (`epub.js`). To preview them with a local run of the Worker, start it there with
 `npm run dev`, then serve this repo as below.
 
 ## Previewing a branch

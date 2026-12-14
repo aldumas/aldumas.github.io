@@ -34,7 +34,27 @@
 
 			<section id="journal-card" class="card" hidden aria-labelledby="journal-heading">
 				<h2 id="journal-heading">Your journal</h2>
-				<div id="journal" class="journal" tabindex="0" role="region" aria-labelledby="journal-heading"></div>
+				<!-- Claude-generated draft, not yet Adam's: the book view's words (the font, paper and EPUB choices) need his review before they're published -->
+				<form id="book-look" class="book-look" aria-label="How the journal looks">
+					<fieldset>
+						<legend>Font</legend>
+						<div class="look-options">
+							<label><input type="radio" name="book-font" value="monocraft"> Monocraft</label>
+							<label><input type="radio" name="book-font" value="inter"> Inter</label>
+						</div>
+					</fieldset>
+					<fieldset>
+						<legend>Paper</legend>
+						<div class="look-options">
+							<label><input type="radio" name="book-paper" value="cream"> Book cream</label>
+							<label><input type="radio" name="book-paper" value="night"> Night paper</label>
+						</div>
+					</fieldset>
+				</form>
+				<div id="journal" class="book"></div>
+				<div class="row"><button id="epub" type="button" class="secondary">Download as EPUB</button></div>
+				<p class="note small">The EPUB file is for e-readers and book apps, in the font and paper chosen above. It's made in your browser.</p>
+				<p id="epub-status" class="status" role="status" aria-live="polite"></p>
 				<div class="tip">
 					<p>Journals cost a little to make, and I pay for them myself. If you enjoyed this journal and would like to help, you can leave a tip on Ko-fi.</p>
 					<a class="button" href="../../support.html">Leave a tip</a>
