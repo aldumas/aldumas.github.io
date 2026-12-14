@@ -15,7 +15,8 @@ const PAPERS = ["cream", "night"];
 
 const HEADING = /^\s*#{1,6}[ \t]+([^\n]*)\n?/;
 const LATER_HEADING = /^[ \t]*#{1,6}[ \t]+(.*)$/;
-const SCENE_BREAK = /^[ \t]*(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$/;
+// A line of three or more *, _ or - marks, or of em or en dashes (aldumas/night-warden#662)
+const SCENE_BREAK = /^[ \t]*(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,}|(?:\u2014[ \t]*){3,}|(?:\u2013[ \t]*){3,})$/;
 const BULLET = /^[ \t]*[-*+][ \t]+(.*)$/;
 const NUMBERED = /^[ \t]*(\d+)[.)][ \t]+(.*)$/;
 const BREAK = "---";
