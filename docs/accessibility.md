@@ -178,4 +178,4 @@ Record it here, and in the commit message that introduces it.
 
 | Date | Page or file | Rule departed from | Reason | Permitted by |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 2026-12-14 | `site/mods/night-warden/journal.html`, `encounters.html` (the journal as a book, `book.js`) | Running text is set in Inter, not a pixel font | A journal is shown as the game's written book, in Monocraft by default, so it reads as it does in the game. Inter is one click away beside it, and the reader's choice is kept in their browser. Only the journal's text; the rest of each page is unchanged | Adam, in the session that added the book view |

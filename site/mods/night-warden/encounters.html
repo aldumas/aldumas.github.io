@@ -29,6 +29,25 @@
 			<p class="lede">Journals of Night Warden nights, written from the stories players sent in, and shown here with their permission.</p>
 			<p><a href="share.html">Make a journal from your own night</a></p>
 
+			<!-- Claude-generated draft, not yet Adam's: the book view's words (the font, paper and EPUB choices) need his review before they're published -->
+			<form id="book-look" class="book-look" aria-label="How the journals look">
+				<fieldset>
+					<legend>Font</legend>
+					<div class="look-options">
+						<label><input type="radio" name="book-font" value="monocraft"> Monocraft</label>
+						<label><input type="radio" name="book-font" value="inter"> Inter</label>
+					</div>
+				</fieldset>
+				<fieldset>
+					<legend>Paper</legend>
+					<div class="look-options">
+						<label><input type="radio" name="book-paper" value="cream"> Book cream</label>
+						<label><input type="radio" name="book-paper" value="night"> Night paper</label>
+					</div>
+				</fieldset>
+			</form>
+			<p class="note small">Each journal can be downloaded as an EPUB file for e-readers and book apps, in the font and paper chosen here. It's made in your browser.</p>
+
 			<p id="status" class="status" role="status" aria-live="polite">Loading the journals…</p>
 			<div id="list"></div>
 		</div>
